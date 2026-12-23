@@ -1,9 +1,11 @@
 import './style.css';
+import { applyColors } from './colors';
 import { ChessGame } from './chess';
 import { Dialogs } from './dialogs';
 import { getScale, measure, paint, positionProgress, setHover } from './scene';
 
 const chess=new ChessGame(),dialogs=new Dialogs();
+applyColors();
 const box=document.getElementById('caja') as HTMLButtonElement;
 const canvas=document.getElementById('c') as HTMLCanvasElement;
 const endActions=document.getElementById('fin-partida') as HTMLElement;
