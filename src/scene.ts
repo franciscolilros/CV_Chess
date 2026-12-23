@@ -9,7 +9,6 @@ const canvas=document.getElementById('c') as HTMLCanvasElement;
 const g=canvas.getContext('2d')!;
 const sprites=[sprite0,sprite1,sprite2].map(src=>{const image=new Image();image.src=src;return image;});
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ENTER_DURATION=1020;
 const makeCanvas=(w:number,h:number)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e;};
 const background=makeCanvas(96,96);
 {
@@ -25,6 +24,7 @@ const box=document.getElementById('caja') as HTMLButtonElement;
 const bubble=document.getElementById('globo') as HTMLDivElement;
 const progress=document.getElementById('progreso') as HTMLDivElement;
 const transitionCover=document.getElementById('transition-cover') as HTMLDivElement;
+let sittingEntry:{started:number;switched:boolean;switchAt:number;onEnter:()=>void}|null=null;
 export function measure(chess:ChessGame){
   k=Math.max(2,Math.floor(chess.playing?Math.min(innerWidth/104,(innerHeight-(innerWidth<700?170:40))/142):Math.min(innerWidth/110,innerHeight/130)));
   W=Math.ceil(innerWidth/k);H=Math.ceil(innerHeight/k);canvas.width=W;canvas.height=H;canvas.style.width=W*k+'px';canvas.style.height=H*k+'px';g.imageSmoothingEnabled=false;
@@ -69,35 +69,39 @@ function drawCapturePixels(move:any,progress:number){
   }});
   g.globalAlpha=1;
 }
-function sitAnticipation(elapsed:number){
-  if(quiet||elapsed>=250)return 2;
-  if(elapsed<90)return -Math.round(Math.sin(elapsed/90*Math.PI/2)*2);
-  const t=(elapsed-90)/160,ease=t*t*(3-2*t);return -2+Math.round(ease*4);
-}
 function sitEase(value:number){const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);}
-export function isEnteringGame(time:number,chess:ChessGame){return !quiet&&chess.playing&&time-chess.since<ENTER_DURATION;}
-function updateEntryTransition(time:number,chess:ChessGame){
-  const elapsed=time-chess.since,entering=isEnteringGame(time,chess);
-  if(entering){
-    const zoom=elapsed<520?1+.58*sitEase(elapsed/520):elapsed<650?1.58:1;
-    let shakeX=0,shakeY=0;
-    if(elapsed>=170&&elapsed<590){const step=Math.floor((elapsed-170)/42),pattern=[0,1,-1,1,0,-1,1,-1];shakeX=pattern[step%pattern.length]*2;shakeY=pattern[(step+3)%pattern.length];}
-    const focusX=cx*k,focusY=(top0+78)*k;canvas.style.transformOrigin=`${Math.round(focusX)}px ${Math.round(focusY)}px`;
-    canvas.style.transform=`translate(${shakeX*k}px,${shakeY*k}px) scale(${zoom})`;
-    let cover=0;
-    if(elapsed>=520&&elapsed<680)cover=sitEase((elapsed-520)/160);
-    else if(elapsed>=680&&elapsed<760)cover=1;
-    else if(elapsed>=760)cover=1-sitEase((elapsed-760)/260);
-    transitionCover.style.opacity=String(Math.max(0,Math.min(1,cover)));
-  }else{
-    canvas.style.transform='none';canvas.style.transformOrigin='0 0';transitionCover.style.opacity='0';
+export function beginSitting(onEnter:()=>void){
+  if(quiet){canvas.style.transform='none';transitionCover.style.opacity='0';onEnter();return;}
+  sittingEntry={started:performance.now(),switched:false,switchAt:0,onEnter};
+}
+export function isEnteringGame(time:number,chess:ChessGame){return !!sittingEntry||(!quiet&&chess.playing&&time-chess.since<360);}
+function updateEntryTransition(time:number){
+  if(!sittingEntry){canvas.style.transform='none';canvas.style.transformOrigin='0 0';transitionCover.style.opacity='0';return;}
+  const entry=sittingEntry,elapsed=time-entry.started;
+  if(!entry.switched){
+    const zoom=1+.32*sitEase(elapsed/760),step=Math.floor(elapsed/128),shake=[0,1,0,-1][step%4];
+    canvas.style.transformOrigin=`${Math.round(cx*k)}px ${Math.round((top0+54)*k)}px`;
+    canvas.style.transform=`translate(${shake*k}px,${-shake*k}px) scale(${zoom})`;
+    transitionCover.style.opacity=elapsed<700?'0':String(sitEase((elapsed-700)/200));
+    if(elapsed>=900){
+      canvas.style.transform='none';canvas.style.transformOrigin='0 0';transitionCover.style.opacity='1';
+      entry.switched=true;entry.switchAt=time;entry.onEnter();
+    }
+    return;
   }
+  const afterSwitch=time-entry.switchAt,cover=afterSwitch<80?1:1-sitEase((afterSwitch-80)/280);
+  transitionCover.style.opacity=String(Math.max(0,Math.min(1,cover)));
+  if(afterSwitch>=360){transitionCover.style.opacity='0';sittingEntry=null;}
 }
 function drawPiece(type:string,color:string,x:number,y:number){const form=B[type],px=(fill:string,dx:number,dy:number)=>form.forEach((row:string,j:number)=>{for(let i=0;i<8;i++)if(row[i]==='#')rect(fill,x+i+dx,y+j+dy,1,1);});for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,1]])px(colors.shadow,a,b);px(color==='w'?colors.creamLight:colors.burgundyDeep,0,0);}
 function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
   const state=chess.view,elapsed=Math.max(0,time-state.since),open=quiet?1:sitEase((elapsed-100)/400),x=cx-48,y0=y+42,height=Math.max(1,Math.round(12*open));
   const sprite=sprites[dialogs.sprite];
-  if(sprite?.complete){const scale=quiet?1:.78+.22*sitEase(elapsed/480),width=Math.max(1,Math.round(sprite.naturalWidth*scale)),heightPx=Math.max(1,Math.round(sprite.naturalHeight*scale)),spriteY=y+sitAnticipation(elapsed)+sprite.naturalHeight-heightPx;g.drawImage(sprite,Math.round(cx-width/2),Math.round(spriteY),width,heightPx);}
+  if(sprite?.complete){let width=sprite.naturalWidth,heightPx=sprite.naturalHeight,dx=0,dy=0;
+    if(state.thinking&&!quiet){width-=1;heightPx-=1;dx=Math.round(Math.sin(time/150)*1);dy=1;}
+    if(state.reactionUntil>time&&!quiet){const reaction=1-(state.reactionUntil-time)/320;if(reaction<.28){width+=2;heightPx-=1;dx=-2;dy=-1;}else if(reaction<.62){dx=1;dy=1;}}
+    g.drawImage(sprite,Math.round(cx-width/2)+dx,Math.round(y+sprite.naturalHeight-heightPx)+dy,width,heightPx);
+  }
   rect(colors.shadow,x-2,y0-2,100,height*8+8);rect(colors.burgundyDark,x,y0+height*8,96,4);
   const board=state.game.board(),active=!!moveAnimation&&!quiet&&time-moveAnimation.started<MOVE_DURATION,progress=active?motionProgress(time):1,move=moveAnimation?.move;
   boardTop=y0;
@@ -125,15 +129,17 @@ function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
 }
 
 export function paint(time:number,chess:ChessGame,dialogs:Dialogs){
-  updateEntryTransition(time,chess);
+  updateEntryTransition(time);
   const currentMove=chess.view.lastMove;
   if(currentMove!==observedMove){observedMove=currentMove;moveAnimation=currentMove&&!quiet?{move:currentMove,started:time}:null;}
   if(moveAnimation&&time-moveAnimation.started>=MOVE_DURATION)moveAnimation=null;
   const motion=quiet?0:time,offset=(motion/300|0)%96;for(let x=-offset;x<W;x+=96)for(let y=-offset;y<H;y+=96)g.drawImage(background,x,y);
   const step=motion/190|0;floating.forEach((item,i)=>{const shift=quiet?0:((step+i)%4<2?0:1),size=item.s*16;g.globalAlpha=item.s>1?.32:.16;g.drawImage(pieces[(item.p+((step+i*3)%12<6?0:1))%pieces.length],Math.round(item.x)+shift,Math.round(item.y+Math.sin(motion/1100+i)*3)-shift,size,size);});
-  g.globalAlpha=1;const y=top0+Math.round(Math.sin(motion/800)*2),x=cx-28;if(chess.playing){drawBoard(y,time,chess,dialogs);return;}
-  g.globalAlpha=.35;rect(colors.spriteShadow,cx-20,y+70,40,2);rect(colors.spriteShadow,cx-13,y+69,26,4);g.globalAlpha=1;if(sprites[dialogs.sprite]?.complete)g.drawImage(sprites[dialogs.sprite],cx-17,y);
-  const phase=motion%4000,hop=quiet||phase>=360?0:[0,1,2,2,1,0][Math.floor(phase/60)];g.save();g.translate(0,-hop);rect(colors.shadow,x-2,y+40,60,19);if(hover)rect(colors.yellow,x-1,y+41,58,17);for(let j=0;j<2;j++)for(let i=0;i<8;i++)rect((i+j)%2?colors.burgundy:colors.cream,x+i*7,y+42+j*5,7,5);rect(colors.burgundyDark,x,y+52,56,5);rect(colors.cream,cx-3,y+52,6,3);g.restore();
+  g.globalAlpha=1;const y=top0+Math.round(Math.sin(motion/1100)),x=cx-28;if(chess.playing){drawBoard(y,time,chess,dialogs);return;}
+  const walking=!!sittingEntry&&!sittingEntry.switched,walkElapsed=walking?time-sittingEntry!.started:0,walkProgress=walking?sitEase(walkElapsed/700):0,walkingStep=walking?Math.floor(walkElapsed/128):0,bob=walking?[0,-1,0,1][walkingStep%4]:0,travel=walking?-10+Math.round(walkProgress*10):0;
+  g.globalAlpha=.35;rect(colors.spriteShadow,cx-20,y+70+travel,40,2);rect(colors.spriteShadow,cx-13,y+69+travel,26,4);g.globalAlpha=1;
+  const sprite=sprites[dialogs.sprite];if(sprite?.complete){const scale=walking ? .72+.28*walkProgress : 1,width=Math.max(1,Math.round(sprite.naturalWidth*scale)),height=Math.max(1,Math.round(sprite.naturalHeight*scale)),sway=walking?(walkingStep%2?1:-1):0;g.drawImage(sprite,Math.round(cx-width/2)+sway,Math.round(y+travel+bob+sprite.naturalHeight-height),width,height);}
+  const phase=motion%4000,hop=walking||quiet||phase>=360?0:[0,1,2,2,1,0][Math.floor(phase/60)];g.save();g.translate(0,-hop);rect(colors.shadow,x-2,y+40,60,19);if(hover)rect(colors.yellow,x-1,y+41,58,17);for(let j=0;j<2;j++)for(let i=0;i<8;i++)rect((i+j)%2?colors.burgundy:colors.cream,x+i*7,y+42+j*5,7,5);rect(colors.burgundyDark,x,y+52,56,5);rect(colors.cream,cx-3,y+52,6,3);g.restore();
   for(let i=0;i<10;i++){const q=(motion/45+i*29)%24;g.globalAlpha=1-q/24;rect(i%2?colors.burgundy:colors.cream,x+3+(i*17)%52,y+60+Math.round(q),i%3?1:2,i%3?1:2);}g.globalAlpha=1;
 }
 export function getScale(){return {k,cx,top:top0};}

@@ -11,15 +11,17 @@ export class ChessGame {
   lastMove: Move = null;
   since = 0;
   animationDuration = 250;
+  thinking = false;
+  reactionUntil = 0;
   private animationLockUntil = 0;
   private turns = 0;
 
   get playing() { return !!this.game; }
   get finished() { return !!this.game && this.game.game_over(); }
   get discovered() { return Math.min(DATOS.length, this.turns); }
-  get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since }; }
+  get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number) { this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.turns = 0; }
+  start(now: number) { this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.turns = 0; }
   private value() { return this.game.board().flat().reduce((a: number,o: any) => o ? a+(o.color==='b'?1:-1)*V[o.type] : a,0); }
   private search(depth: number, alpha: number, beta: number, max: boolean): number {
     if (this.game.in_checkmate()) return max ? -99-depth : 99+depth;
@@ -41,6 +43,8 @@ export class ChessGame {
       if(value>top){top=value;chosen=move;}
     }
     if(chosen){this.game.move(chosen);this.lastMove=chosen;}
+    this.thinking=false;
+    if(chosen?.captured)this.reactionUntil=performance.now()+320;
     this.animationLockUntil=performance.now()+this.animationDuration;
     if (this.game.in_checkmate()) say('Jaque mate. ¡Buena partida!');
     else if (this.game.game_over()) say('Tablas. ¡Buena partida!');
@@ -55,7 +59,7 @@ export class ChessGame {
     if(this.selected&&this.destinations.includes(square)){
       this.lastMove=this.game.move({from:this.selected,to:square,promotion:'q'});this.selected=null;this.destinations=[];
       this.animationLockUntil=now+this.animationDuration;
-      if(this.game.game_over())say(this.game.in_checkmate()?'¡Me has ganado! Bien jugado.':'Tablas. ¡Buena partida!');else window.setTimeout(()=>this.respond(say),500);
+      if(this.game.game_over()){this.thinking=false;say(this.game.in_checkmate()?'¡Me has ganado! Bien jugado.':'Tablas. ¡Buena partida!');}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
       return;
     }
     const piece=this.game.get(square);this.selected=piece&&piece.color==='w'?square:null;

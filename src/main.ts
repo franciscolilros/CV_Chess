@@ -2,7 +2,7 @@ import './style.css';
 import { applyColors } from './colors';
 import { ChessGame } from './chess';
 import { Dialogs } from './dialogs';
-import { getScale, isEnteringGame, measure, paint, positionProgress, setHover } from './scene';
+import { beginSitting, getScale, isEnteringGame, measure, paint, positionProgress, setHover } from './scene';
 
 const chess=new ChessGame(),dialogs=new Dialogs();
 applyColors();
@@ -16,7 +16,7 @@ const EMAIL=''; // Rellena aquí la dirección de contacto.
 emailLink.href=`mailto:${EMAIL}`;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 chess.animationDuration=reducedMotion?0:250;
-function sit(){chess.start(performance.now());box.hidden=true;endActions.hidden=true;measure(chess);dialogs.say('Tú llevas blancas. Cada jugada, te cuento algo.');}
+function sit(){box.hidden=true;endActions.hidden=true;const enter=()=>{chess.start(performance.now());measure(chess);dialogs.say('Tú llevas blancas. Cada jugada, te cuento algo.');};if(chess.playing)enter();else beginSitting(enter);}
 function loop(time:number){requestAnimationFrame(loop);if(time-lastFrame<33)return;lastFrame=time;paint(time,chess,dialogs);const discovered=chess.discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',`${discovered} de 5 datos descubiertos`);if(chess.finished)endActions.hidden=false;}
 let lastFrame=0;
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
