@@ -13,6 +13,8 @@ export class ChessGame {
   private turns = 0;
 
   get playing() { return !!this.game; }
+  get finished() { return !!this.game && this.game.game_over(); }
+  get discovered() { return Math.min(DATOS.length, this.turns); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since }; }
 
   start(now: number) { this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.turns = 0; }
@@ -37,7 +39,9 @@ export class ChessGame {
       if(value>top){top=value;chosen=move;}
     }
     if(chosen){this.game.move(chosen);this.lastMove=chosen;}
-    say(this.game.in_checkmate()?'Jaque mate. ¡Buena partida!':this.game.game_over()?'Tablas. ¡Buena partida!':DATOS[this.turns++%DATOS.length]);
+    if (this.game.in_checkmate()) say('Jaque mate. ¡Buena partida!');
+    else if (this.game.game_over()) say('Tablas. ¡Buena partida!');
+    else say(DATOS[this.turns++%DATOS.length]);
   }
   click(event: MouseEvent, k: number, cx: number, top: number, now: number, say: (text:string)=>void) {
     if (!this.game || this.game.turn()!=='w' || this.game.game_over()) return;

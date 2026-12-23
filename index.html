@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Portada del portfolio</title>
+    <title>Portfolio</title>
     <meta name="claude:search" content="Maqueta en pixel art de la portada de un portfolio de ajedrez. Un personaje flota en el vacío ante un tablero plegado, con piezas vibrando de fondo, filtro CRT, un bocadillo y un botón para ver el CV." />
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet" />
   </head>
@@ -11,8 +11,15 @@
     <canvas id="c" role="img" aria-label="Personaje en pixel art flotando ante un tablero de ajedrez plegado"></canvas>
     <div id="crt"></div>
     <div id="globo" aria-live="polite"></div>
+    <div id="progreso" role="img" aria-label="0 de 5 datos descubiertos">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
     <button id="caja" aria-label="Sentarse a jugar"></button>
     <button id="cv">Ver CV</button>
+    <nav id="fin-partida" aria-label="Opciones al terminar la partida" hidden>
+      <button id="otra-partida">Otra partida</button>
+      <a id="escribeme">Escríbeme</a>
+    </nav>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
