@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Portfolio</title>
-    <meta name="claude:search" content="Maqueta en pixel art de la portada de un portfolio de ajedrez. Un personaje flota en el vacío ante un tablero plegado, con piezas vibrando de fondo, filtro CRT, un bocadillo y un botón para ver el CV." />
+    <meta name="claude:search" content="Portfolio en pixel art con un personaje, tablero de ajedrez, menú de enlaces y filtro CRT suave." />
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet" />
   </head>
   <body>
@@ -15,12 +15,21 @@
       <span></span><span></span><span></span><span></span><span></span>
     </div>
     <button id="caja" aria-label="Sentarse a jugar"></button>
-    <button id="cv">Ver CV</button>
     <nav id="fin-partida" aria-label="Opciones al terminar la partida" hidden>
       <button id="otra-partida">Otra partida</button>
       <a id="escribeme">Escríbeme</a>
     </nav>
-    <button id="audio-toggle" type="button" aria-label="Silenciar audio" aria-pressed="false" title="Silenciar audio">♪</button>
+    <div id="site-menu">
+      <button id="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-panel">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="menu-panel" aria-label="Menú principal" hidden>
+        <button id="audio-toggle" type="button" aria-label="Silenciar música y sonidos" aria-pressed="false" title="Silenciar música y sonidos">♪</button>
+        <a id="contact-link">Contáctame</a>
+        <a id="hire-link" target="_blank" rel="noopener noreferrer">Contrátame</a>
+        <a id="admire-link" target="_blank" rel="noopener noreferrer">Admírame</a>
+      </nav>
+    </div>
     <div id="transition-cover" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
