@@ -157,11 +157,10 @@ export function paint(time:number,chess:ChessGame,dialogs:Dialogs){
   if(moveAnimation&&time-moveAnimation.started>=MOVE_DURATION)moveAnimation=null;
   const motion=quiet?0:time,offset=(motion/300|0)%96;for(let x=-offset;x<W;x+=96)for(let y=-offset;y<H;y+=96)g.drawImage(background,x,y);
   const step=motion/190|0;floating.forEach((item,i)=>{const shift=quiet?0:((step+i)%4<2?0:1),size=item.s*16;g.globalAlpha=item.s>1?.32:.16;g.drawImage(pieces[(item.p+((step+i*3)%12<6?0:1))%pieces.length],Math.round(item.x)+shift,Math.round(item.y+Math.sin(motion/1100+i)*3)-shift,size,size);});
-  g.globalAlpha=1;const y=top0+Math.round(Math.sin(motion/1100)),x=cx-28;if(chess.playing){drawBoard(y,time,chess,dialogs);return;}
-  const walking=!!sittingEntry&&!sittingEntry.switched,walkElapsed=walking?time-sittingEntry!.started:0,walkProgress=walking?sitEase(walkElapsed/700):0,walkingStep=walking?Math.floor(walkElapsed/128):0,bob=walking?[0,-1,0,1][walkingStep%4]:0,travel=walking?-10+Math.round(walkProgress*10):0;
-  g.globalAlpha=.35;rect(colors.spriteShadow,cx-20,y+70+travel,40,2);rect(colors.spriteShadow,cx-13,y+69+travel,26,4);g.globalAlpha=1;
-  const sprite=sprites[dialogs.sprite];if(sprite?.complete){const width=sprite.naturalWidth,height=sprite.naturalHeight,sway=walking?(walkingStep%2?1:-1):0;g.drawImage(sprite,Math.round(cx-width/2)+sway,Math.round(y+travel+bob+sprite.naturalHeight-height),width,height);}
-  const personX=sprite?.complete?Math.round(cx-sprite.naturalWidth/2)+(walking?(walkingStep%2?1:-1):0):cx-18;
+  g.globalAlpha=1;const walking=!!sittingEntry&&!sittingEntry.switched,y=top0+(walking?0:Math.round(Math.sin(motion/1100))),x=cx-28;if(chess.playing){drawBoard(y,time,chess,dialogs);return;}
+  g.globalAlpha=.35;rect(colors.spriteShadow,cx-20,y+70,40,2);rect(colors.spriteShadow,cx-13,y+69,26,4);g.globalAlpha=1;
+  const sprite=sprites[dialogs.sprite];if(sprite?.complete){const width=sprite.naturalWidth,height=sprite.naturalHeight;g.drawImage(sprite,Math.round(cx-width/2),Math.round(y+sprite.naturalHeight-height),width,height);}
+  const personX=sprite?.complete?Math.round(cx-sprite.naturalWidth/2):cx-18;
   const personHeight=sprite?.complete?sprite.naturalHeight:42;
   const boardX=personX-5,boardY=y+(sprite?.complete?sprite.naturalHeight:42)-6-(hover?1:0);
   box.style.left=boardX*k+'px';box.style.top=boardY*k+'px';box.style.width=INTRO_BOARD_WIDTH*k+'px';box.style.height=INTRO_BOARD_HEIGHT*k+'px';
