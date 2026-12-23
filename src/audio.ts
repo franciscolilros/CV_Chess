@@ -21,7 +21,7 @@ export class AudioController {
       this.master.connect(this.context.destination);
     }
     if(this.context.state==='suspended')void this.context.resume();
-    if(!this.music){this.music=new Audio(musicUrl);this.music.loop=true;this.music.volume=.075;this.music.muted=this.muted;}
+    if(!this.music){this.music=new Audio(musicUrl);this.music.loop=true;this.music.volume=.05;this.music.muted=this.muted;}
     void this.music.play().catch(()=>{});
   }
 
