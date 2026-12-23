@@ -15,11 +15,12 @@ const progressDots=Array.from(progress.children) as HTMLSpanElement[];
 const EMAIL=''; // Rellena aquí la dirección de contacto.
 emailLink.href=`mailto:${EMAIL}`;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+chess.animationDuration=reducedMotion?0:250;
 function sit(){chess.start(performance.now());box.hidden=true;endActions.hidden=true;measure(chess);dialogs.say('Tú llevas blancas. Cada jugada, te cuento algo.');}
 function loop(time:number){requestAnimationFrame(loop);if(time-lastFrame<33)return;lastFrame=time;paint(time,chess,dialogs);const discovered=chess.discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',`${discovered} de 5 datos descubiertos`);if(chess.finished)endActions.hidden=false;}
 let lastFrame=0;
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
-canvas.onclick=event=>chess.click(event,getScale().k,getScale().cx,getScale().top,reducedMotion?0:performance.now(),text=>dialogs.say(text));
+canvas.onclick=event=>chess.click(event,getScale().k,getScale().cx,getScale().top,performance.now(),text=>dialogs.say(text));
 (document.getElementById('cv') as HTMLButtonElement).onclick=()=>dialogs.say('Aquí se abrirá mi CV en PDF cuando lo añadamos.');
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
 new ResizeObserver(positionProgress).observe(document.getElementById('globo')!);
