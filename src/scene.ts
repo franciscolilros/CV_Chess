@@ -25,18 +25,34 @@ const MIN_FLOATING_GAP=18;
 const seededRandom=(seed:number)=>()=>{seed=(seed+0x6d2b79f5)|0;let value=seed;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return((value^(value>>>14))>>>0)/4294967296;};
 let background=makeCanvas(BACKDROP_TILE_WIDTH,BACKDROP_TILE_HEIGHT);
 function makeSmokeStamp(width:number,height:number,random:()=>number,variant:number){
-  const stamp=makeCanvas(width,height),context=stamp.getContext('2d')!,phase=random()*Math.PI*2,waveCount=1+variant%3;
-  const profileBase=[.48,.57,.67,.76][Math.floor(variant/3)],profileSwing=[.30,.20,.12,.27][Math.floor(variant/3)],slant=((variant%4)-1.5)*.08+(random()-.5)*.12;
+  const stamp=makeCanvas(width,height),context=stamp.getContext('2d')!,horizontal=width>=height;
+  const length=Math.max(width,height),depth=Math.min(width,height),phase=random()*Math.PI*2,waveCount=1+variant%3;
+  const mainWidth=Math.max(4,Math.floor(depth*(.34+random()*.2))),centerStart=depth*(.25+random()*.5),drift=(random()-.5)*.3;
+  const band=(along:number,cross:number,alongSize:number,crossSize:number)=>{
+    if(horizontal)context.fillRect(along,cross,alongSize,crossSize);
+    else context.fillRect(cross,along,crossSize,alongSize);
+  };
   context.fillStyle=colors.cloud;
-  for(let y=0;y<height;y++){
-    const along=y/Math.max(1,height-1),profile=profileBase+Math.sin(along*Math.PI*waveCount+phase)*profileSwing+(random()-.5)*.2;
-    let run=Math.max(3,Math.floor(width*Math.max(.38,Math.min(.96,profile))));
-    let left=Math.round((width-run)/2+Math.sin(along*Math.PI*2+phase)*width*.18+along*width*slant+(random()-.5)*4);
-    if(random()<.18){const nick=1+Math.floor(random()*3);left+=nick;run-=nick;}
-    left=Math.max(0,Math.min(width-run,left));
-    if(random()<.12+variant%3*.035)continue;
-    context.fillRect(left,y,run,1);
-    if(run>7&&random()<.24){const chip=1+Math.floor(random()*3),at=left+Math.floor(random()*Math.max(1,run-chip));context.clearRect(at,y,chip,1);}
+  let walk=0;
+  for(let along=0;along<length;along++){
+    const progress=along/Math.max(1,length-1);
+    walk=Math.max(-depth*.2,Math.min(depth*.2,walk+(random()-.5)*1.8));
+    const center=centerStart+Math.sin(progress*Math.PI*waveCount+phase)*depth*.12+walk+progress*depth*drift;
+    const widthAt=Math.max(3,Math.min(depth-1,mainWidth+Math.round(Math.sin(progress*Math.PI*2+phase)*2)+(random()<.3?Math.floor(random()*5)-2:0)));
+    if(random()<.075)continue;
+    const cross=Math.max(0,Math.min(depth-widthAt,Math.round(center-widthAt/2)));
+    band(along,cross,random()<.16?2:1,widthAt);
+    if(widthAt>5&&random()<.16){const nick=1+Math.floor(random()*3),edge=random()<.5?cross:cross+widthAt-nick;context.clearRect(horizontal?along:edge,horizontal?edge:along,horizontal?1:nick,horizontal?nick:1);}
+  }
+  const branches=1+variant%3;
+  for(let branch=0;branch<branches;branch++){
+    const start=Math.floor(length*(.2+random()*.6)),direction=random()<.5?-1:1,branchLength=3+Math.floor(random()*Math.max(3,depth*.45));
+    let cross=centerStart+Math.sin(start/length*Math.PI*waveCount+phase)*depth*.12+walk*(start/length)+start/length*depth*drift;
+    for(let step=0;step<branchLength&&start+step<length;step++){
+      cross+=direction*(random()<.65?1:0);
+      const branchWidth=1+Math.floor(random()*Math.max(2,depth*.18)),position=Math.round(cross);
+      if(position>=0&&position+branchWidth<=depth&&random()>.14)band(start+step,position,1,branchWidth);
+    }
   }
   return stamp;
 }
