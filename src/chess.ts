@@ -13,6 +13,8 @@ export class ChessGame {
   animationDuration = 250;
   thinking = false;
   reactionUntil = 0;
+  onSelect:()=>void = () => {};
+  onMove:(move:Move)=>void = () => {};
   private animationLockUntil = 0;
   private turns = 0;
 
@@ -42,7 +44,7 @@ export class ChessGame {
       this.game.move(move); const value=this.search(1,-1e9,1e9,false)+Math.random()*.3; this.game.undo();
       if(value>top){top=value;chosen=move;}
     }
-    if(chosen){this.game.move(chosen);this.lastMove=chosen;}
+    if(chosen){this.game.move(chosen);this.lastMove=chosen;this.onMove(chosen);}
     this.thinking=false;
     if(chosen?.captured)this.reactionUntil=performance.now()+320;
     this.animationLockUntil=performance.now()+this.animationDuration;
@@ -57,12 +59,13 @@ export class ChessGame {
     if(i<0||j<0||i>=96||j>=96)return;
     const square='abcdefgh'[i/12|0]+(8-(j/12|0));
     if(this.selected&&this.destinations.includes(square)){
-      this.lastMove=this.game.move({from:this.selected,to:square,promotion:'q'});this.selected=null;this.destinations=[];
+      this.lastMove=this.game.move({from:this.selected,to:square,promotion:'q'});this.selected=null;this.destinations=[];this.onMove(this.lastMove);
       this.animationLockUntil=now+this.animationDuration;
       if(this.game.game_over()){this.thinking=false;say(this.game.in_checkmate()?'¡Me has ganado! Bien jugado.':'Tablas. ¡Buena partida!');}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
       return;
     }
     const piece=this.game.get(square);this.selected=piece&&piece.color==='w'?square:null;
     this.destinations=this.selected?this.game.moves({square,verbose:true}).map((move:Move)=>move.to):[];
+    if(this.selected)this.onSelect();
   }
 }

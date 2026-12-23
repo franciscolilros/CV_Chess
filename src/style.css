@@ -22,5 +22,7 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated}
 #fin-partida button,#fin-partida a{font:inherit;font-size:16px;padding:5px 14px;background:var(--burgundy);color:var(--cream);border:3px solid var(--shadow);border-radius:8px;cursor:pointer;text-decoration:none;opacity:.9}
 #fin-partida button:hover,#fin-partida button:focus-visible,#fin-partida a:hover,#fin-partida a:focus-visible{opacity:1}
 #transition-cover{position:fixed;inset:0;z-index:10;background:var(--transition-black);opacity:0;pointer-events:none}
+#audio-toggle{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:3;width:34px;height:30px;padding:0;background:var(--burgundy);color:var(--cream);border:2px solid var(--shadow);border-radius:5px;font:inherit;font-size:17px;line-height:1;cursor:pointer;opacity:.48}
+#audio-toggle:hover,#audio-toggle:focus-visible{opacity:.9}
 @media (prefers-reduced-motion: reduce){#globo.bubble-pop{animation:none}}
 button:focus-visible{outline:3px solid var(--cream)}

@@ -7,6 +7,8 @@ export class Dialogs {
   private blinkTimer = 0;
   private blinkEndTimer = 0;
 
+  constructor(private readonly onTextBeat:()=>void = () => {}) {}
+
   say(text: string) {
     clearInterval(this.timer);
     this.typing = false;
@@ -20,6 +22,7 @@ export class Dialogs {
     this.typing = true;
     this.timer = window.setInterval(() => {
       this.element.textContent = text.slice(0, ++i);
+      if(i%4===1)this.onTextBeat();
       this.frame = (i % 4 < 2 && i < text.length) ? 1 : 0;
       if (i >= text.length) { clearInterval(this.timer); this.timer = 0; this.typing = false; this.frame = 0; }
     }, 45);
@@ -27,6 +30,7 @@ export class Dialogs {
 
   get sprite() { return this.frame; }
   startBlink() {
+    if(this.quiet)return;
     const schedule = () => {
       this.blinkTimer = window.setTimeout(() => {
         if (!this.typing && !this.quiet) {
