@@ -1,7 +1,7 @@
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0}
 body{background:var(--background);overflow:hidden;font-family:'Pixelify Sans',monospace}
-canvas{position:fixed;left:0;top:0;image-rendering:pixelated}
+canvas{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}
 #crt{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(var(--crt-clear) 0 2px,var(--crt-line) 2px 4px),radial-gradient(var(--crt-clear) 55%,var(--vignette))}
 #globo{position:fixed;width:min(230px,74vw);min-height:3.9em;box-sizing:border-box;padding:10px 14px;background:var(--cream);color:var(--text);font-size:18px;line-height:1.3;border:4px solid var(--burgundy);border-radius:8px;box-shadow:0 0 0 4px var(--shadow);isolation:isolate}
 #globo.bubble-pop{animation:bubble-pop 260ms steps(5,end)}
@@ -30,5 +30,7 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated}
 #transition-cover{position:fixed;inset:0;z-index:10;background:var(--transition-black);opacity:0;pointer-events:none}
 #audio-toggle{justify-content:center;font-size:20px!important;opacity:.92}
 #audio-toggle[aria-pressed="true"]{opacity:.48}
+#language-toggle{justify-content:center;width:54px;padding:4px!important}
+#language-icon{display:block;width:30px;height:20px;image-rendering:pixelated}
 @media (prefers-reduced-motion: reduce){#globo.bubble-pop{animation:none}}
 button:focus-visible{outline:3px solid var(--cream)}
