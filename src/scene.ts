@@ -85,10 +85,11 @@ function updateEntryTransition(time:number){
   if(!sittingEntry){canvas.style.transform='none';canvas.style.transformOrigin='0 0';transitionCover.style.opacity='0';return;}
   const entry=sittingEntry,elapsed=time-entry.started;
   if(!entry.switched){
-    const zoom=1+.32*sitEase(elapsed/760),step=Math.floor(elapsed/128),shake=[0,1,0,-1][step%4];
-    canvas.style.transformOrigin=`${Math.round(cx*k)}px ${Math.round((top0+54)*k)}px`;
-    canvas.style.transform=`translate(${shake*k}px,${-shake*k}px) scale(${zoom})`;
-    transitionCover.style.opacity=elapsed<700?'0':String(sitEase((elapsed-700)/200));
+    const zoom=1+.32*sitEase(elapsed/760);
+    canvas.style.transformOrigin=`${Math.round(cx*k)}px ${Math.round((top0+INTRO_BOARD_TOP+INTRO_BOARD_HEIGHT/2)*k)}px`;
+    canvas.style.transform=`scale(${zoom})`;
+    // Reach full black before replacing the intro composition with the game board.
+    transitionCover.style.opacity=elapsed<620?'0':String(sitEase((elapsed-620)/160));
     if(elapsed>=900){
       canvas.style.transform='none';canvas.style.transformOrigin='0 0';transitionCover.style.opacity='1';
       entry.switched=true;entry.switchAt=time;entry.onEnter();
@@ -101,7 +102,7 @@ function updateEntryTransition(time:number){
 }
 function drawPiece(type:string,color:string,x:number,y:number){const form=B[type],px=(fill:string,dx:number,dy:number)=>form.forEach((row:string,j:number)=>{for(let i=0;i<8;i++)if(row[i]==='#')rect(fill,x+i+dx,y+j+dy,1,1);});for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,1]])px(colors.shadow,a,b);px(color==='w'?colors.creamLight:colors.burgundyDeep,0,0);}
 function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
-  const state=chess.view,elapsed=Math.max(0,time-state.since),reveal=quiet?1:sitEase((elapsed-80)/260),x=cx-48,y0=y+42,height=12;
+  const state=chess.view,elapsed=Math.max(0,time-state.since),reveal=quiet?1:sitEase((elapsed-80)/260),x=cx-48,y0=top0+42,height=12;
   const sprite=sprites[dialogs.sprite];
   if(sprite?.complete){let width=sprite.naturalWidth,heightPx=sprite.naturalHeight,dx=0,dy=0;
     if(state.thinking&&!quiet){width-=1;heightPx-=1;dx=Math.round(Math.sin(time/150)*1);dy=1;}
@@ -159,10 +160,10 @@ export function paint(time:number,chess:ChessGame,dialogs:Dialogs){
   g.globalAlpha=1;const y=top0+Math.round(Math.sin(motion/1100)),x=cx-28;if(chess.playing){drawBoard(y,time,chess,dialogs);return;}
   const walking=!!sittingEntry&&!sittingEntry.switched,walkElapsed=walking?time-sittingEntry!.started:0,walkProgress=walking?sitEase(walkElapsed/700):0,walkingStep=walking?Math.floor(walkElapsed/128):0,bob=walking?[0,-1,0,1][walkingStep%4]:0,travel=walking?-10+Math.round(walkProgress*10):0;
   g.globalAlpha=.35;rect(colors.spriteShadow,cx-20,y+70+travel,40,2);rect(colors.spriteShadow,cx-13,y+69+travel,26,4);g.globalAlpha=1;
-  const sprite=sprites[dialogs.sprite];if(sprite?.complete){const scale=walking ? .72+.28*walkProgress : 1,width=Math.max(1,Math.round(sprite.naturalWidth*scale)),height=Math.max(1,Math.round(sprite.naturalHeight*scale)),sway=walking?(walkingStep%2?1:-1):0;g.drawImage(sprite,Math.round(cx-width/2)+sway,Math.round(y+travel+bob+sprite.naturalHeight-height),width,height);}
-  const personX=sprite?.complete?Math.round(cx-(walking?Math.round(sprite.naturalWidth*(.72+.28*walkProgress)):sprite.naturalWidth)/2)+(walking?(walkingStep%2?1:-1):0):cx-18;
-  const personHeight=sprite?.complete?Math.max(1,Math.round(sprite.naturalHeight*(walking?.72+.28*walkProgress:1))):42;
-  const personY=Math.round(y+travel+bob+personHeight-(sprite?.complete?sprite.naturalHeight:personHeight)),boardX=personX-5,boardY=personY+personHeight-6-(hover?1:0);
+  const sprite=sprites[dialogs.sprite];if(sprite?.complete){const width=sprite.naturalWidth,height=sprite.naturalHeight,sway=walking?(walkingStep%2?1:-1):0;g.drawImage(sprite,Math.round(cx-width/2)+sway,Math.round(y+travel+bob+sprite.naturalHeight-height),width,height);}
+  const personX=sprite?.complete?Math.round(cx-sprite.naturalWidth/2)+(walking?(walkingStep%2?1:-1):0):cx-18;
+  const personHeight=sprite?.complete?sprite.naturalHeight:42;
+  const boardX=personX-5,boardY=y+(sprite?.complete?sprite.naturalHeight:42)-6-(hover?1:0);
   box.style.left=boardX*k+'px';box.style.top=boardY*k+'px';box.style.width=INTRO_BOARD_WIDTH*k+'px';box.style.height=INTRO_BOARD_HEIGHT*k+'px';
   if(hover){rect(colors.yellow,boardX-1,boardY-1,INTRO_BOARD_WIDTH+2,1);rect(colors.yellow,boardX-1,boardY+INTRO_BOARD_HEIGHT,INTRO_BOARD_WIDTH+2,1);rect(colors.yellow,boardX-1,boardY,1,INTRO_BOARD_HEIGHT);rect(colors.yellow,boardX+INTRO_BOARD_WIDTH,boardY,1,INTRO_BOARD_HEIGHT);}
   if(introBoard.complete&&introBoard.naturalWidth)g.drawImage(introBoard,boardX,boardY);
