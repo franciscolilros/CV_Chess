@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
+import { t, type TextKey } from './i18n';
 
-const DATOS = ['Estudio un doble grado.','Estoy en ARUS.','Me va la programación competitiva, sobre todo con Python.','En ajedrez ando por los 1700.','Esta web la estoy montando yo, con ayuda de IA.'];
+const DATOS:TextKey[]=['data1','data2','data3','data4','data5'];
 export type Move = any;
 
 export class ChessGame {
@@ -58,9 +59,9 @@ export class ChessGame {
     this.thinking=false;
     if(chosen?.captured)this.reactionUntil=performance.now()+320;
     this.animationLockUntil=performance.now()+this.animationDuration;
-    if (this.game.in_checkmate()) say('Jaque mate. ¡Buena partida!');
-    else if (this.game.game_over()) say('Tablas. ¡Buena partida!');
-    else say(DATOS[this.turns++%DATOS.length]);
+    if (this.game.in_checkmate()) say(t('checkmate'));
+    else if (this.game.game_over()) say(t('draw'));
+    else say(t(DATOS[this.turns++%DATOS.length]));
   }
   click(event: MouseEvent, k: number, cx: number, top: number, now: number, say: (text:string)=>void) {
     if(now<this.animationLockUntil)return;
@@ -71,7 +72,7 @@ export class ChessGame {
     if(this.selected&&this.destinations.includes(square)){
       this.lastMove=this.game.move({from:this.selected,to:square,promotion:'q'});this.selected=null;this.destinations=[];this.onMove(this.lastMove);
       this.animationLockUntil=now+this.animationDuration;
-      if(this.game.game_over()){this.thinking=false;say(this.game.in_checkmate()?'¡Me has ganado! Bien jugado.':'Tablas. ¡Buena partida!');}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
+      if(this.game.game_over()){this.thinking=false;say(this.game.in_checkmate()?t('playerWon'):t('draw'));}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
       return;
     }
     const piece=this.game.get(square);this.selected=piece&&piece.color==='w'?square:null;

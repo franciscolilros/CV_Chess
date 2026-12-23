@@ -9,6 +9,8 @@ export class AudioController {
   private unlocked=false;
   private muted=false;
 
+  get isMuted(){return this.muted;}
+
   activate(){
     this.unlocked=true;
     if(!this.context){

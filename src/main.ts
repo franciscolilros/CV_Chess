@@ -3,6 +3,7 @@ import { applyColors } from './colors';
 import { AudioController } from './audio';
 import { ChessGame } from './chess';
 import { Dialogs } from './dialogs';
+import { getLanguage, progressLabel, t, toggleLanguage } from './i18n';
 import { beginSitting, getScale, isEnteringGame, measure, paint, positionProgress, setHover } from './scene';
 
 const audio=new AudioController(),chess=new ChessGame(),dialogs=new Dialogs(()=>audio.speech());
@@ -15,31 +16,49 @@ const progress=document.getElementById('progreso') as HTMLDivElement;
 const audioButton=document.getElementById('audio-toggle') as HTMLButtonElement;
 const menuToggle=document.getElementById('menu-toggle') as HTMLButtonElement;
 const menuPanel=document.getElementById('menu-panel') as HTMLElement;
+const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
 const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
 const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
-const admireLink=document.getElementById('admire-link') as HTMLAnchorElement;
+const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
 const progressDots=Array.from(progress.children) as HTMLSpanElement[];
 const EMAIL='franciscolilros@gmail.com';
 const LINKEDIN_URL='https://www.linkedin.com/in/franciscolillo/';
 const GITHUB_URL='https://github.com/franciscolilros';
 emailLink.href=contactLink.href=`mailto:${EMAIL}`;
 hireLink.href=LINKEDIN_URL;
-admireLink.href=GITHUB_URL;
+githubLink.href=GITHUB_URL;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 chess.animationDuration=reducedMotion?0:250;
+function refreshLanguage(){
+  document.documentElement.lang=getLanguage();
+  box.setAttribute('aria-label',t('sit'));
+  canvas.setAttribute('aria-label',t('canvas'));
+  menuPanel.setAttribute('aria-label',t('mainMenu'));
+  endActions.setAttribute('aria-label',t('endMenu'));
+  menuToggle.setAttribute('aria-label',menuPanel.hidden?t('menuOpen'):t('menuClose'));
+  const audioLabel=audio.isMuted?t('enableAudio'):t('muteAudio');
+  audioButton.setAttribute('aria-label',audioLabel);audioButton.title=audioLabel;
+  contactLink.textContent=t('contact');hireLink.textContent=t('hire');githubLink.textContent=t('github');
+  languageButton.textContent=t('language');languageButton.setAttribute('aria-label',t('switchLanguage'));
+  (document.getElementById('otra-partida') as HTMLButtonElement).textContent=t('anotherGame');
+  emailLink.textContent=t('contactEnd');
+  progress.setAttribute('aria-label',progressLabel(chess.discovered));
+}
+refreshLanguage();
 chess.onSelect=()=>audio.select();
 chess.onMove=move=>{if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();if(chess.finished)audio.finish();};
-function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{chess.start(performance.now());measure(chess);dialogs.say('Tú llevas blancas. Cada jugada, te cuento algo.');};if(chess.playing)enter();else beginSitting(enter);}
-function loop(time:number){requestAnimationFrame(loop);if(time-lastFrame<33)return;lastFrame=time;paint(time,chess,dialogs);const discovered=chess.discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',`${discovered} de 5 datos descubiertos`);if(chess.finished)endActions.hidden=false;}
+function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{chess.start(performance.now());measure(chess);dialogs.say(t('gameStart'));};if(chess.playing)enter();else beginSitting(enter);}
+function loop(time:number){requestAnimationFrame(loop);if(time-lastFrame<33)return;lastFrame=time;paint(time,chess,dialogs);const discovered=chess.discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',progressLabel(discovered));if(chess.finished)endActions.hidden=false;}
 let lastFrame=0;
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
 canvas.onclick=event=>{audio.activate();const now=performance.now();if(isEnteringGame(now,chess))return;chess.click(event,getScale().k,getScale().cx,getScale().top,now,text=>dialogs.say(text));};
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
-const closeMenu=()=>{menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Abrir menú');};
-menuToggle.onclick=()=>{audio.activate();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');};
-audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted(),label=muted?'Activar música y sonidos':'Silenciar música y sonidos';audioButton.setAttribute('aria-pressed',String(muted));audioButton.setAttribute('aria-label',label);audioButton.title=label;};
-for(const link of[contactLink,hireLink,admireLink])link.onclick=()=>closeMenu();
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();menuToggle.focus();}});
+const closeMenu=()=>{menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
+menuToggle.onclick=()=>{audio.activate();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
+audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
+languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.say(t('languageChanged'));};
+for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>closeMenu();
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();refreshLanguage();menuToggle.focus();}});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
 new ResizeObserver(positionProgress).observe(document.getElementById('globo')!);
-window.addEventListener('resize',()=>measure(chess));measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say('¿Echamos una? Pulsa el tablero.');
+window.addEventListener('resize',()=>measure(chess));measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say(t('wantToPlay'));
