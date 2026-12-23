@@ -15,6 +15,7 @@ export const colors = {
   crtClear: 'rgba(0,0,0,0)',
   crtLine: 'rgba(0,0,0,0.27)',
   vignette: 'rgba(0,0,0,0.73)',
+  transitionBlack: '#000000',
   spriteShadow: 'rgba(0,0,0,0.35)',
   shadowLine: 'rgba(0,0,0,0.25)',
 } as const;

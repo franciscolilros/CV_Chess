@@ -19,4 +19,5 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated}
 #fin-partida[hidden]{display:none}
 #fin-partida button,#fin-partida a{font:inherit;font-size:16px;padding:5px 14px;background:var(--burgundy);color:var(--cream);border:3px solid var(--shadow);border-radius:8px;cursor:pointer;text-decoration:none;opacity:.9}
 #fin-partida button:hover,#fin-partida button:focus-visible,#fin-partida a:hover,#fin-partida a:focus-visible{opacity:1}
+#transition-cover{position:fixed;inset:0;z-index:10;background:var(--transition-black);opacity:0;pointer-events:none}
 button:focus-visible{outline:3px solid var(--cream)}

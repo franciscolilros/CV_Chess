@@ -2,7 +2,7 @@ import './style.css';
 import { applyColors } from './colors';
 import { ChessGame } from './chess';
 import { Dialogs } from './dialogs';
-import { getScale, measure, paint, positionProgress, setHover } from './scene';
+import { getScale, isEnteringGame, measure, paint, positionProgress, setHover } from './scene';
 
 const chess=new ChessGame(),dialogs=new Dialogs();
 applyColors();
@@ -20,7 +20,7 @@ function sit(){chess.start(performance.now());box.hidden=true;endActions.hidden=
 function loop(time:number){requestAnimationFrame(loop);if(time-lastFrame<33)return;lastFrame=time;paint(time,chess,dialogs);const discovered=chess.discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',`${discovered} de 5 datos descubiertos`);if(chess.finished)endActions.hidden=false;}
 let lastFrame=0;
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
-canvas.onclick=event=>chess.click(event,getScale().k,getScale().cx,getScale().top,performance.now(),text=>dialogs.say(text));
+canvas.onclick=event=>{const now=performance.now();if(isEnteringGame(now,chess))return;chess.click(event,getScale().k,getScale().cx,getScale().top,now,text=>dialogs.say(text));};
 (document.getElementById('cv') as HTMLButtonElement).onclick=()=>dialogs.say('Aquí se abrirá mi CV en PDF cuando lo añadamos.');
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
 new ResizeObserver(positionProgress).observe(document.getElementById('globo')!);

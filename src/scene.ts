@@ -9,6 +9,7 @@ const canvas=document.getElementById('c') as HTMLCanvasElement;
 const g=canvas.getContext('2d')!;
 const sprites=[sprite0,sprite1,sprite2].map(src=>{const image=new Image();image.src=src;return image;});
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ENTER_DURATION=1020;
 const makeCanvas=(w:number,h:number)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e;};
 const background=makeCanvas(96,96);
 {
@@ -23,6 +24,7 @@ let W=0,H=0,k=1,cx=0,top0=0,floating:any[]=[],hover=false;
 const box=document.getElementById('caja') as HTMLButtonElement;
 const bubble=document.getElementById('globo') as HTMLDivElement;
 const progress=document.getElementById('progreso') as HTMLDivElement;
+const transitionCover=document.getElementById('transition-cover') as HTMLDivElement;
 export function measure(chess:ChessGame){
   k=Math.max(2,Math.floor(chess.playing?Math.min(innerWidth/104,(innerHeight-(innerWidth<700?170:40))/142):Math.min(innerWidth/110,innerHeight/130)));
   W=Math.ceil(innerWidth/k);H=Math.ceil(innerHeight/k);canvas.width=W;canvas.height=H;canvas.style.width=W*k+'px';canvas.style.height=H*k+'px';g.imageSmoothingEnabled=false;
@@ -73,10 +75,30 @@ function sitAnticipation(elapsed:number){
   const t=(elapsed-90)/160,ease=t*t*(3-2*t);return -2+Math.round(ease*4);
 }
 function sitEase(value:number){const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);}
+export function isEnteringGame(time:number,chess:ChessGame){return !quiet&&chess.playing&&time-chess.since<ENTER_DURATION;}
+function updateEntryTransition(time:number,chess:ChessGame){
+  const elapsed=time-chess.since,entering=isEnteringGame(time,chess);
+  if(entering){
+    const zoom=elapsed<520?1+.58*sitEase(elapsed/520):elapsed<650?1.58:1;
+    let shakeX=0,shakeY=0;
+    if(elapsed>=170&&elapsed<590){const step=Math.floor((elapsed-170)/42),pattern=[0,1,-1,1,0,-1,1,-1];shakeX=pattern[step%pattern.length]*2;shakeY=pattern[(step+3)%pattern.length];}
+    const focusX=cx*k,focusY=(top0+78)*k;canvas.style.transformOrigin=`${Math.round(focusX)}px ${Math.round(focusY)}px`;
+    canvas.style.transform=`translate(${shakeX*k}px,${shakeY*k}px) scale(${zoom})`;
+    let cover=0;
+    if(elapsed>=520&&elapsed<680)cover=sitEase((elapsed-520)/160);
+    else if(elapsed>=680&&elapsed<760)cover=1;
+    else if(elapsed>=760)cover=1-sitEase((elapsed-760)/260);
+    transitionCover.style.opacity=String(Math.max(0,Math.min(1,cover)));
+  }else{
+    canvas.style.transform='none';canvas.style.transformOrigin='0 0';transitionCover.style.opacity='0';
+  }
+}
 function drawPiece(type:string,color:string,x:number,y:number){const form=B[type],px=(fill:string,dx:number,dy:number)=>form.forEach((row:string,j:number)=>{for(let i=0;i<8;i++)if(row[i]==='#')rect(fill,x+i+dx,y+j+dy,1,1);});for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,1]])px(colors.shadow,a,b);px(color==='w'?colors.creamLight:colors.burgundyDeep,0,0);}
 function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
   const state=chess.view,elapsed=Math.max(0,time-state.since),open=quiet?1:sitEase((elapsed-100)/400),x=cx-48,y0=y+42,height=Math.max(1,Math.round(12*open));
-  if(sprites[dialogs.sprite]?.complete)g.drawImage(sprites[dialogs.sprite],cx-17,y+sitAnticipation(elapsed));rect(colors.shadow,x-2,y0-2,100,height*8+8);rect(colors.burgundyDark,x,y0+height*8,96,4);
+  const sprite=sprites[dialogs.sprite];
+  if(sprite?.complete){const scale=quiet?1:.78+.22*sitEase(elapsed/480),width=Math.max(1,Math.round(sprite.naturalWidth*scale)),heightPx=Math.max(1,Math.round(sprite.naturalHeight*scale)),spriteY=y+sitAnticipation(elapsed)+sprite.naturalHeight-heightPx;g.drawImage(sprite,Math.round(cx-width/2),Math.round(spriteY),width,heightPx);}
+  rect(colors.shadow,x-2,y0-2,100,height*8+8);rect(colors.burgundyDark,x,y0+height*8,96,4);
   const board=state.game.board(),active=!!moveAnimation&&!quiet&&time-moveAnimation.started<MOVE_DURATION,progress=active?motionProgress(time):1,move=moveAnimation?.move;
   boardTop=y0;
   let rookFrom='',rookTo='';
@@ -103,6 +125,7 @@ function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
 }
 
 export function paint(time:number,chess:ChessGame,dialogs:Dialogs){
+  updateEntryTransition(time,chess);
   const currentMove=chess.view.lastMove;
   if(currentMove!==observedMove){observedMove=currentMove;moveAnimation=currentMove&&!quiet?{move:currentMove,started:time}:null;}
   if(moveAnimation&&time-moveAnimation.started>=MOVE_DURATION)moveAnimation=null;
