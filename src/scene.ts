@@ -23,7 +23,6 @@ let W=0,H=0,k=1,cx=0,top0=0,floating:any[]=[],hover=false;
 const INTRO_BOARD_WIDTH=45,INTRO_BOARD_HEIGHT=22,INTRO_BOARD_TOP=36;
 const box=document.getElementById('caja') as HTMLButtonElement;
 const bubble=document.getElementById('globo') as HTMLDivElement;
-const progress=document.getElementById('progreso') as HTMLDivElement;
 const transitionCover=document.getElementById('transition-cover') as HTMLDivElement;
 let sittingEntry:{started:number;switched:boolean;switchAt:number;onEnter:()=>void}|null=null;
 export function measure(chess:ChessGame){
@@ -33,8 +32,7 @@ export function measure(chess:ChessGame){
   for(let i=0;i<count;i++){const left=i%2,row=(i>>1)/Math.ceil(count/2);floating.push({x:(left?.04:.72)*W+((i*37)%23)/100*W,y:row*H+((i*13)%17),p:(i*7)%16,s:i%3?1:2});}
   box.style.left=Math.round(cx-INTRO_BOARD_WIDTH/2)*k+'px';box.style.top=(top0+INTRO_BOARD_TOP)*k+'px';box.style.width=INTRO_BOARD_WIDTH*k+'px';box.style.height=INTRO_BOARD_HEIGHT*k+'px';placeBubble();
 }
-function placeBubble(){const style=bubble.style,right=(cx+22)*k;if(right+250<innerWidth){bubble.dataset.tail='side';style.left=right+'px';style.top=(top0+6)*k+'px';style.transform='none';}else{bubble.dataset.tail='bottom';style.left='50%';style.top=Math.max(56,top0*k-12)+'px';style.transform='translate(-50%,-100%)';if(top0*k<150)style.top='150px';}positionProgress();}
-export function positionProgress(){const bounds=bubble.getBoundingClientRect();progress.style.left=`${bounds.left+bounds.width/2}px`;progress.style.top=bubble.dataset.tail==='bottom'?`${bounds.top-13}px`:`${bounds.bottom+7}px`;progress.style.transform='translateX(-50%)';}
+function placeBubble(){const style=bubble.style,right=(cx+22)*k;if(right+250<innerWidth){bubble.dataset.tail='side';style.left=right+'px';style.top=(top0+6)*k+'px';style.transform='none';}else{bubble.dataset.tail='bottom';style.left='50%';style.top=Math.max(56,top0*k-12)+'px';style.transform='translate(-50%,-100%)';if(top0*k<150)style.top='150px';}}
 const rect=(color:string,x:number,y:number,w:number,h:number)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
 const B:any={p:['........','...##...','..####..','...##...','..####..','..####..','.######.','########'],n:['...##...','.#####..','###.###.','#######.','...####.','..####..','.######.','########'],b:['...##...','...##...','..##.#..','.###.##.','.######.','..####..','.######.','########'],r:['##.##.##','########','.######.','..####..','..####..','..####..','.######.','########'],q:['#..##..#','#.####.#','########','.######.','..####..','..####..','.######.','########'],k:['...##...','.######.','...##...','.######.','.######.','..####..','.######.','########']};
 const MOVE_DURATION=250;

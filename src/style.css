@@ -11,9 +11,6 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}
 #globo[data-tail="side"]::after{left:-54px;top:18px;width:54px;height:34px;background:var(--cream);clip-path:polygon(100% 0,100% 100%,75% 100%,75% 75%,50% 75%,50% 62%,25% 62%,25% 50%,0 50%,25% 38%,25% 25%,50% 25%,50% 0)}
 #globo[data-tail="bottom"]::before{left:calc(50% - 15px);bottom:-25px;width:30px;height:25px;background:var(--shadow);clip-path:polygon(0 0,100% 0,100% 24%,76% 24%,76% 48%,52% 48%,52% 100%,28% 76%,0 76%)}
 #globo[data-tail="bottom"]::after{left:calc(50% - 12px);bottom:-20px;width:24px;height:20px;background:var(--cream);clip-path:polygon(0 0,100% 0,100% 24%,76% 24%,76% 48%,52% 48%,52% 100%,28% 76%,0 76%)}
-#progreso{position:fixed;display:flex;gap:5px;z-index:1;pointer-events:none}
-#progreso span{width:6px;height:6px;box-sizing:border-box;border:1px solid var(--shadow);border-radius:50%;background:var(--burgundy);opacity:.7}
-#progreso span.descubierto{background:var(--cream);opacity:1}
 #caja{position:fixed;background:none;border:0;cursor:pointer}
 #site-menu{position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top,0px));z-index:4}
 #menu-toggle{display:flex;width:42px;height:40px;padding:9px 8px;flex-direction:column;justify-content:space-between;background:var(--burgundy);border:3px solid var(--shadow);border-radius:6px;cursor:pointer;box-shadow:0 2px 0 var(--shadow)}

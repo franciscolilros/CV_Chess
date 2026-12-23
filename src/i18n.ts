@@ -3,7 +3,7 @@ export type Language='en'|'es';
 const text={
   en:{
     sit:'Sit down and play',
-    wantToPlay:'Want to play? Tap the board.',
+    wantToPlay:'Want to play?',
     gameStart:'You are White. I’ll tell you something with every move.',
     data1:'I’m studying for two degrees.',
     data2:'I’m part of ARUS.',
@@ -13,7 +13,6 @@ const text={
     checkmate:'Checkmate. Good game!',
     draw:'It’s a draw. Good game!',
     playerWon:'You got me! Well played.',
-    progress:(count:number)=>`${count} of 5 discoveries`,
     menuOpen:'Open menu',
     menuClose:'Close menu',
     muteAudio:'Mute music and sounds',
@@ -32,7 +31,7 @@ const text={
   },
   es:{
     sit:'Sentarse a jugar',
-    wantToPlay:'¿Echamos una? Pulsa el tablero.',
+    wantToPlay:'¿Quieres jugar?',
     gameStart:'Tú llevas blancas. Cada jugada, te cuento algo.',
     data1:'Estudio un doble grado.',
     data2:'Estoy en ARUS.',
@@ -42,7 +41,6 @@ const text={
     checkmate:'Jaque mate. ¡Buena partida!',
     draw:'Tablas. ¡Buena partida!',
     playerWon:'¡Me has ganado! Bien jugado.',
-    progress:(count:number)=>`${count} de 5 datos descubiertos`,
     menuOpen:'Abrir menú',
     menuClose:'Cerrar menú',
     muteAudio:'Silenciar música y sonidos',
@@ -61,9 +59,8 @@ const text={
   },
 } as const;
 
-export type TextKey=Exclude<keyof typeof text.en,'progress'>;
+export type TextKey=keyof typeof text.en;
 let language:Language='en';
 export const t=(key:TextKey)=>text[language][key] as string;
-export const progressLabel=(count:number)=>text[language].progress(count);
 export const getLanguage=()=>language;
 export function toggleLanguage(){language=language==='en'?'es':'en';document.documentElement.lang=language;return language;}
