@@ -49,8 +49,8 @@ refreshLanguage();
 chess.onSelect=()=>audio.select();
 chess.onMove=move=>{if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();if(chess.finished)audio.finish();};
 function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{chess.start(performance.now());measure(chess);dialogs.say(t('gameStart'));};if(chess.playing)enter();else beginSitting(enter);}
-function loop(time:number){requestAnimationFrame(loop);if(time-lastFrame<33)return;lastFrame=time;paint(time,chess,dialogs);const discovered=chess.discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',progressLabel(discovered));if(chess.finished)endActions.hidden=false;}
-let lastFrame=0;
+let shownDiscovered=-1;
+function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);const discovered=chess.discovered;if(discovered!==shownDiscovered){shownDiscovered=discovered;progressDots.forEach((dot,index)=>dot.classList.toggle('descubierto',index<discovered));progress.setAttribute('aria-label',progressLabel(discovered));}if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
 let dragCandidate:{pointerId:number;from:string;piece:any;down:PointerEvent;startX:number;startY:number;active:boolean;offsetX?:number;offsetY?:number}|null=null,suppressBoardClick=false;
 const squareAt=(clientX:number,clientY:number,now:number)=>{const{k,cx,top}=getScale(),i=Math.floor(clientX/k)-(cx-48),j=Math.floor(clientY/k)-(top+Math.round(Math.sin(now/800)*2)+42);return i<0||j<0||i>=96||j>=96?null:'abcdefgh'[i/12|0]+(8-(j/12|0));};
@@ -63,14 +63,15 @@ canvas.addEventListener('pointerdown',event=>{
 });
 canvas.addEventListener('pointermove',event=>{
   const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;
-  const now=performance.now(),{k}=getScale();
-  if(!candidate.active&&Math.hypot(event.clientX-candidate.startX,event.clientY-candidate.startY)>=5){
+  const samples=event.getCoalescedEvents?.(),point=samples?.[samples.length-1]??event,now=performance.now(),{k}=getScale();
+  const dragThreshold=event.pointerType==='touch'?7:2;
+  if(!candidate.active&&Math.hypot(point.clientX-candidate.startX,point.clientY-candidate.startY)>=dragThreshold){
     chess.click(candidate.down,getScale().k,getScale().cx,getScale().top,now,boardSay);
     if(chess.selected!==candidate.from){dragCandidate=null;return;}
     const scale=getScale(),pieceX=scale.cx-48+(candidate.from.charCodeAt(0)-97)*12+2,pieceY=scale.top+Math.round(Math.sin(now/800)*2)+42+(8-Number(candidate.from[1]))*12+2;
     candidate.active=true;suppressBoardClick=true;candidate.offsetX=Math.max(0,Math.min(10,candidate.startX/k-pieceX));candidate.offsetY=Math.max(0,Math.min(10,candidate.startY/k-pieceY));canvas.setPointerCapture(event.pointerId);
   }
-  if(candidate.active){setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now});event.preventDefault();}
+  if(candidate.active){setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:point.clientX/k,y:point.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now});event.preventDefault();}
 });
 canvas.addEventListener('pointerup',event=>{
   const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;

@@ -55,7 +55,7 @@ function motionProgress(time:number){return moveAnimation?Math.max(0,Math.min(1,
 function eased(value:number){return value*value*(3-2*value);}
 function drawMovePiece(type:string,color:string,from:string,to:string,progress:number,arc:number){
   const start=squarePosition(from,cx-48,boardTop),end=squarePosition(to,cx-48,boardTop);
-  if(moveAnimation?.dropOrigin){const t=eased(progress),x=moveAnimation.dropOrigin.x+(end.x-moveAnimation.dropOrigin.x)*t,y=moveAnimation.dropOrigin.y+(end.y-moveAnimation.dropOrigin.y)*t-Math.sin(Math.PI*progress)*2,scale=progress>.84?1-Math.sin((progress-.84)/.16*Math.PI)*.12:1;drawMoving(type,color,x,y,Math.round(10*scale),Math.round(10*(2-scale)));return;}
+  if(moveAnimation?.dropOrigin){const t=eased(progress),x=moveAnimation.dropOrigin.x+(end.x-moveAnimation.dropOrigin.x)*t,y=moveAnimation.dropOrigin.y+(end.y-moveAnimation.dropOrigin.y)*t-Math.sin(Math.PI*progress),scale=progress>.78?1-Math.sin((progress-.78)/.22*Math.PI)*.1:1;drawMoving(type,color,x,y,Math.round(10*scale),Math.round(10*(2-scale)));return;}
   let x=start.x,y=start.y,width=10,height=10;
   if(progress<.14){const t=progress/.14;x=start.x;y=start.y+Math.round(t);width=10+Math.round(t);height=10-Math.round(t*2);}
   else if(progress<.82){const t=(progress-.14)/.68,move=eased(t),lift=Math.sin(Math.PI*t)*arc;width=Math.round(9+Math.sin(Math.PI*t));height=Math.round(10+Math.sin(Math.PI*t));x=start.x+(end.x-start.x)*move;y=start.y+(end.y-start.y)*move-lift;}
@@ -133,9 +133,9 @@ function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
   }
   if(dragVisual){
     const from=squarePosition(dragVisual.from,x,y0),elapsed=dragVisual.releasedAt?time-dragVisual.releasedAt:0;
-    if(dragVisual.releasedAt&&elapsed>=130)dragVisual=null;
-    else if(dragVisual.releasedAt){const t=quiet?1:eased(Math.max(0,Math.min(1,elapsed/130))),start={x:dragVisual.x-dragVisual.offsetX,y:dragVisual.y-dragVisual.offsetY};rect(colors.shadow,from.x+1,from.y+9,8,2);drawMoving(dragVisual.piece,dragVisual.color,start.x+(from.x-start.x)*t,start.y+(from.y-start.y)*t,10,10);}
-    else {const pickup=quiet?1:Math.min(1,(time-dragVisual.started)/90),lift=quiet?0:Math.round(pickup*2),pieceX=dragVisual.x-dragVisual.offsetX,pieceY=dragVisual.y-dragVisual.offsetY-lift;g.globalAlpha=.22;rect(colors.shadow,from.x+1,from.y+9,8,2);g.globalAlpha=.42;rect(colors.shadow,pieceX+1,pieceY+10,8,2);g.globalAlpha=1;drawMoving(dragVisual.piece,dragVisual.color,pieceX,pieceY,10+Math.round(pickup),10-Math.round(pickup));}
+    if(dragVisual.releasedAt&&elapsed>=80)dragVisual=null;
+    else if(dragVisual.releasedAt){const t=quiet?1:eased(Math.max(0,Math.min(1,elapsed/80))),start={x:dragVisual.x-dragVisual.offsetX,y:dragVisual.y-dragVisual.offsetY};rect(colors.shadow,from.x+1,from.y+9,8,2);drawMoving(dragVisual.piece,dragVisual.color,start.x+(from.x-start.x)*t,start.y+(from.y-start.y)*t,10,10);}
+    else {const lift=quiet?0:1,pieceX=dragVisual.x-dragVisual.offsetX,pieceY=dragVisual.y-dragVisual.offsetY-lift;g.globalAlpha=.18;rect(colors.shadow,from.x+1,from.y+9,8,2);g.globalAlpha=.42;rect(colors.shadow,pieceX+1,pieceY+10,8,2);g.globalAlpha=1;drawMoving(dragVisual.piece,dragVisual.color,pieceX,pieceY,11,9);}
   }
   for(const square of state.destinations){const i=square.charCodeAt(0)-97,j=8-Number(square[1]);rect(colors.shadow,x+i*12+4,y0+j*12+4,4,4);rect(colors.yellow,x+i*12+5,y0+j*12+5,2,2);}
 }
@@ -172,7 +172,7 @@ const introBoard=makeIntroBoard();
 export function paint(time:number,chess:ChessGame,dialogs:Dialogs){
   updateEntryTransition(time);
   const currentMove=chess.view.lastMove;
-  if(currentMove!==observedMove){observedMove=currentMove;moveAnimation=currentMove&&!quiet?{move:currentMove,started:time,duration:pendingDropOrigin?130:MOVE_DURATION,dropOrigin:pendingDropOrigin??undefined}:null;pendingDropOrigin=null;}
+  if(currentMove!==observedMove){observedMove=currentMove;moveAnimation=currentMove&&!quiet?{move:currentMove,started:time,duration:pendingDropOrigin?85:MOVE_DURATION,dropOrigin:pendingDropOrigin??undefined}:null;pendingDropOrigin=null;}
   if(moveAnimation&&time-moveAnimation.started>=MOVE_DURATION)moveAnimation=null;
   const motion=quiet?0:time,offset=(motion/300|0)%96;for(let x=-offset;x<W;x+=96)for(let y=-offset;y<H;y+=96)g.drawImage(background,x,y);
   const step=motion/190|0;floating.forEach((item,i)=>{const shift=quiet?0:((step+i)%4<2?0:1),size=item.s*16;g.globalAlpha=item.s>1?.32:.16;g.drawImage(pieces[(item.p+((step+i*3)%12<6?0:1))%pieces.length],Math.round(item.x)+shift,Math.round(item.y+Math.sin(motion/1100+i)*3)-shift,size,size);});
