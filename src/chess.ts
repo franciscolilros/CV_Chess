@@ -1,7 +1,6 @@
 import { Chess } from 'chess.js';
 
 const DATOS = ['Estudio un doble grado.','Estoy en ARUS.','Me va la programación competitiva, sobre todo con Python.','En ajedrez ando por los 1700.','Esta web la estoy montando yo, con ayuda de IA.'];
-const V: Record<string, number> = { p:1,n:3,b:3.1,r:5,q:9,k:0 };
 export type Move = any;
 
 export class ChessGame {
@@ -17,34 +16,45 @@ export class ChessGame {
   onMove:(move:Move)=>void = () => {};
   private animationLockUntil = 0;
   private turns = 0;
+  private botRequestId=0;
+  private activeBotRequestId=0;
+  private pendingSay:(text:string)=>void=()=>{};
+  private botWorker=new Worker(new URL('./bot.worker.ts',import.meta.url),{type:'module'});
+
+  constructor(){
+    this.botWorker.onmessage=event=>{
+      const {id,move}=event.data;
+      if(id!==this.activeBotRequestId||!this.game||this.game.turn()!=='b')return;
+      this.activeBotRequestId=0;
+      this.finishBotMove(move,this.pendingSay);
+    };
+    this.botWorker.onerror=()=>{
+      if(!this.activeBotRequestId||!this.game||this.game.turn()!=='b')return;
+      this.activeBotRequestId=0;
+      const fallback=this.game.moves({verbose:true})[0];
+      this.finishBotMove(fallback,this.pendingSay);
+    };
+  }
 
   get playing() { return !!this.game; }
   get finished() { return !!this.game && this.game.game_over(); }
   get discovered() { return Math.min(DATOS.length, this.turns); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number) { this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.turns = 0; }
-  private value() { return this.game.board().flat().reduce((a: number,o: any) => o ? a+(o.color==='b'?1:-1)*V[o.type] : a,0); }
-  private search(depth: number, alpha: number, beta: number, max: boolean): number {
-    if (this.game.in_checkmate()) return max ? -99-depth : 99+depth;
-    if (this.game.in_draw()) return 0;
-    if (!depth) return this.value();
-    let best = max ? -1e9 : 1e9;
-    for (const move of this.game.moves()) {
-      this.game.move(move); const value = this.search(depth-1,alpha,beta,!max); this.game.undo();
-      if (max) { best=Math.max(best,value); alpha=Math.max(alpha,value); }
-      else { best=Math.min(best,value); beta=Math.min(beta,value); }
-      if (beta<=alpha) break;
-    }
-    return best;
-  }
+  start(now: number) { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.turns = 0; }
   private respond(say: (text: string)=>void) {
-    let top=-1e9, chosen: Move;
-    for (const move of this.game.moves({verbose:true})) {
-      this.game.move(move); const value=this.search(1,-1e9,1e9,false)+Math.random()*.3; this.game.undo();
-      if(value>top){top=value;chosen=move;}
+    if(!this.game||this.game.turn()!=='b')return;
+    this.pendingSay=say;
+    this.activeBotRequestId=++this.botRequestId;
+    this.botWorker.postMessage({id:this.activeBotRequestId,fen:this.game.fen(),budgetMs:900,maxDepth:6});
+  }
+  private finishBotMove(move:Move,say:(text:string)=>void){
+    let chosen:Move=null;
+    if(this.game&&this.game.turn()==='b'){
+      try{if(move)chosen=this.game.move(move);}catch{}
+      if(!chosen){const fallback=this.game.moves({verbose:true})[0];if(fallback)chosen=this.game.move(fallback);}
     }
-    if(chosen){this.game.move(chosen);this.lastMove=chosen;this.onMove(chosen);}
+    if(chosen){this.lastMove=chosen;this.onMove(chosen);}
     this.thinking=false;
     if(chosen?.captured)this.reactionUntil=performance.now()+320;
     this.animationLockUntil=performance.now()+this.animationDuration;
