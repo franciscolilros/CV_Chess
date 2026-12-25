@@ -10,7 +10,14 @@
   <body>
     <canvas id="c" role="img" aria-label="A pixel art character floating in a void above a folded chessboard"></canvas>
     <div id="crt"></div>
-    <div id="globo" aria-live="polite"></div>
+    <div id="globo" role="button" tabindex="0" aria-controls="message-history" aria-expanded="false" aria-live="polite"></div>
+    <section id="message-history" role="dialog" aria-modal="false" aria-labelledby="history-title" hidden>
+      <header class="panel-heading">
+        <h2 id="history-title">Message history</h2>
+        <button id="history-close" type="button">Close</button>
+      </header>
+      <div id="message-history-list" role="log" aria-live="off"></div>
+    </section>
     <button id="caja" aria-label="Sit down and play"></button>
     <nav id="fin-partida" aria-label="End of game options" hidden>
       <button id="otra-partida">Another game</button>
@@ -25,9 +32,18 @@
         <a id="contact-link">Contact me</a>
         <a id="hire-link" target="_blank" rel="noopener noreferrer">Hire me</a>
         <a id="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="achievements-button" type="button">Achievements</button>
+        <button id="message-book-button" type="button">Message book</button>
         <button id="language-toggle" type="button" aria-label="Switch to Spanish" title="Switch to Spanish"><img id="language-icon" src="/flags/es.svg" alt="" aria-hidden="true" /></button>
       </nav>
     </div>
+    <section id="menu-detail" role="dialog" aria-modal="false" aria-labelledby="menu-detail-title" hidden>
+      <header class="panel-heading">
+        <h2 id="menu-detail-title"></h2>
+        <button id="menu-detail-close" type="button">Close</button>
+      </header>
+      <div id="menu-detail-content"></div>
+    </section>
     <div id="transition-cover" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

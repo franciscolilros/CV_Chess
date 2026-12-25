@@ -15,11 +15,23 @@ const emailLink=document.getElementById('escribeme') as HTMLAnchorElement;
 const audioButton=document.getElementById('audio-toggle') as HTMLButtonElement;
 const menuToggle=document.getElementById('menu-toggle') as HTMLButtonElement;
 const menuPanel=document.getElementById('menu-panel') as HTMLElement;
+const bubble=document.getElementById('globo') as HTMLDivElement;
+const historyPanel=document.getElementById('message-history') as HTMLElement;
+const historyTitle=document.getElementById('history-title') as HTMLHeadingElement;
+const historyList=document.getElementById('message-history-list') as HTMLDivElement;
+const historyClose=document.getElementById('history-close') as HTMLButtonElement;
+const achievementsButton=document.getElementById('achievements-button') as HTMLButtonElement;
+const messageBookButton=document.getElementById('message-book-button') as HTMLButtonElement;
+const menuDetail=document.getElementById('menu-detail') as HTMLElement;
+const menuDetailTitle=document.getElementById('menu-detail-title') as HTMLHeadingElement;
+const menuDetailContent=document.getElementById('menu-detail-content') as HTMLDivElement;
+const menuDetailClose=document.getElementById('menu-detail-close') as HTMLButtonElement;
 const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
 const languageIcon=document.getElementById('language-icon') as HTMLImageElement;
 const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
 const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
 const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
+let openDetailKey:'achievements'|'messageBook'|null=null;
 const EMAIL='franciscolilros@gmail.com';
 const LINKEDIN_URL='https://www.linkedin.com/in/franciscolillo/';
 const GITHUB_URL='https://github.com/franciscolilros';
@@ -33,6 +45,10 @@ function refreshLanguage(){
   box.setAttribute('aria-label',t('sit'));
   canvas.setAttribute('aria-label',t('canvas'));
   menuPanel.setAttribute('aria-label',t('mainMenu'));
+  bubble.title=t('openHistory');
+  historyTitle.textContent=t('historyTitle');historyClose.textContent=t('close');
+  achievementsButton.textContent=t('achievements');messageBookButton.textContent=t('messageBook');
+  menuDetailClose.textContent=t('close');if(openDetailKey)menuDetailTitle.textContent=t(openDetailKey);
   endActions.setAttribute('aria-label',t('endMenu'));
   menuToggle.setAttribute('aria-label',menuPanel.hidden?t('menuOpen'):t('menuClose'));
   const audioLabel=audio.isMuted?t('enableAudio'):t('muteAudio');
@@ -43,6 +59,17 @@ function refreshLanguage(){
   emailLink.textContent=t('contactEnd');
 }
 refreshLanguage();
+function renderHistory(messages:readonly string[]){
+  const fragment=document.createDocumentFragment();
+  for(const message of messages){const entry=document.createElement('p');entry.className='history-message';entry.textContent=message;fragment.append(entry);}
+  historyList.replaceChildren(fragment);historyList.scrollTop=historyList.scrollHeight;
+}
+dialogs.onHistoryChange=renderHistory;
+function setHistoryOpen(open:boolean){historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
+function openMenuDetail(key:'achievements'|'messageBook'){
+  openDetailKey=key;menuDetailContent.replaceChildren();closeMenu();refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
+}
+function closeMenuDetail(){menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
 chess.onSelect=()=>audio.select();
 chess.onMove=move=>{if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();if(chess.finished)audio.finish();};
 function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{chess.start(performance.now());measure(chess);dialogs.say(t('gameStart'));};if(chess.playing)enter();else beginSitting(enter);}
@@ -86,6 +113,12 @@ menuToggle.onclick=()=>{audio.activate();const open=menuPanel.hidden;menuPanel.h
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
 languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.say(t('languageChanged'));};
 for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>closeMenu();
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMenu();refreshLanguage();menuToggle.focus();}});
+bubble.onclick=()=>setHistoryOpen(historyPanel.hidden);
+bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHistoryOpen(historyPanel.hidden);}};
+historyClose.onclick=()=>setHistoryOpen(false);
+achievementsButton.onclick=()=>openMenuDetail('achievements');
+messageBookButton.onclick=()=>openMenuDetail('messageBook');
+menuDetailClose.onclick=closeMenuDetail;
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!historyPanel.hidden){setHistoryOpen(false);return;}if(!menuDetail.hidden){closeMenuDetail();return;}closeMenu();refreshLanguage();menuToggle.focus();});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
 window.addEventListener('resize',()=>measure(chess));measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say(t('wantToPlay'));

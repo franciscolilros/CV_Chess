@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { t, type TextKey } from './i18n';
+import { DialoguePool } from './dialogs';
 
-const DATOS:TextKey[]=['data1','data2','data3','data4','data5'];
 export type Move = any;
 
 export class ChessGame {
@@ -16,7 +16,7 @@ export class ChessGame {
   onSelect:()=>void = () => {};
   onMove:(move:Move)=>void = () => {};
   private animationLockUntil = 0;
-  private turns = 0;
+  private dialoguePool=new DialoguePool();
   private botRequestId=0;
   private activeBotRequestId=0;
   private pendingSay:(text:string)=>void=()=>{};
@@ -39,10 +39,9 @@ export class ChessGame {
 
   get playing() { return !!this.game; }
   get finished() { return !!this.game && this.game.game_over(); }
-  get discovered() { return Math.min(DATOS.length, this.turns); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number) { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.turns = 0; }
+  start(now: number) { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); }
   private respond(say: (text: string)=>void) {
     if(!this.game||this.game.turn()!=='b')return;
     this.pendingSay=say;
@@ -61,7 +60,7 @@ export class ChessGame {
     this.animationLockUntil=performance.now()+this.animationDuration;
     if (this.game.in_checkmate()) say(t('checkmate'));
     else if (this.game.game_over()) say(t('draw'));
-    else say(t(DATOS[this.turns++%DATOS.length]));
+    else say(this.dialoguePool.next());
   }
   click(event: MouseEvent, k: number, cx: number, top: number, now: number, say: (text:string)=>void) {
     if(now<this.animationLockUntil)return;
