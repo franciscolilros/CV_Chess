@@ -5,8 +5,8 @@ import { AudioController } from './audio';
 import { ChessGame } from './chess';
 import { Dialogs, localizeMessage, type MessageRef } from './dialogs';
 import { DIALOGUE_POOL, OPENING_DIALOGUES, type DialogueTier } from './dialogs';
-import { getLanguage, t, toggleLanguage } from './i18n';
-import { MessageBook } from './message-book';
+import { getLanguage, t, toggleLanguage, type TextKey } from './i18n';
+import { MESSAGE_GROUPS, MessageBook, type MessageGroup } from './message-book';
 import { beginSitting, getScale, isEnteringGame, measure, paint, setDragVisual, setDropOrigin, setHover } from './scene';
 
 const audio=new AudioController(),chess=new ChessGame(),dialogs=new Dialogs(()=>audio.speech()),achievements=new Achievements(),messageBook=new MessageBook();
@@ -45,6 +45,11 @@ let lastBookBubble:HTMLButtonElement|null=null;
 const EMAIL='franciscolilros@gmail.com';
 const LINKEDIN_URL='https://www.linkedin.com/in/franciscolillo/';
 const GITHUB_URL='https://github.com/franciscolilros';
+const achievementTitles:Record<AchievementId,TextKey>={
+  win:'achievementWin',loss:'achievementLoss',draw:'achievementDraw',messages:'achievementMessages',
+  messages20:'achievementMessages20',messages40:'achievementMessages40',
+  groupEssentials:'achievementGroupEssentials',groupImportant:'achievementGroupImportant',groupMedium:'achievementGroupMedium',groupSecondary:'achievementGroupSecondary',groupEasterEgg:'achievementGroupEasterEgg',
+};
 function playUIClick(){audio.activate();audio.uiClick();}
 emailLink.href=contactLink.href=`mailto:${EMAIL}`;
 hireLink.href=LINKEDIN_URL;
@@ -81,6 +86,10 @@ function renderHistory(messages:readonly MessageRef[]){
 dialogs.onHistoryChange=messages=>{
   renderHistory(messages);
   const changed=messageBook.record(messages);
+  const groupAchievements:Record<MessageGroup,AchievementId>={essentials:'groupEssentials',important:'groupImportant',medium:'groupMedium',secondary:'groupSecondary',easterEgg:'groupEasterEgg'};
+  for(const group of Object.keys(MESSAGE_GROUPS) as MessageGroup[])if(messageBook.groupComplete(group))unlockAchievement(groupAchievements[group]);
+  if(messageBook.count>=20)unlockAchievement('messages20');
+  if(messageBook.count>=40)unlockAchievement('messages40');
   if(messageBook.complete)unlockAchievement('messages');
   if(changed&&openDetailKey==='messageBook')renderMenuDetail();
 };
@@ -90,10 +99,15 @@ function openMenuDetail(key:'achievements'|'messageBook'){
 }
 function renderMenuDetail(){
   menuDetailContent.replaceChildren();
+  menuDetailContent.classList.toggle('achievements-content',openDetailKey==='achievements');
   menuDetailContent.classList.toggle('message-book-content',openDetailKey==='messageBook');
   menuDetail.classList.toggle('book-open',openDetailKey==='messageBook');
   if(openDetailKey==='achievements'){
-    const items:[AchievementId,'achievementWin'|'achievementLoss'|'achievementDraw'|'achievementMessages','achievementWinDesc'|'achievementLossDesc'|'achievementDrawDesc'|'achievementMessagesDesc'][]=[['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc'],['messages','achievementMessages','achievementMessagesDesc']];
+    const items:[AchievementId,TextKey,TextKey][]=[
+      ['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc'],
+      ['groupEssentials','achievementGroupEssentials','achievementGroupEssentialsDesc'],['groupImportant','achievementGroupImportant','achievementGroupImportantDesc'],['groupMedium','achievementGroupMedium','achievementGroupMediumDesc'],['groupSecondary','achievementGroupSecondary','achievementGroupSecondaryDesc'],['groupEasterEgg','achievementGroupEasterEgg','achievementGroupEasterEggDesc'],
+      ['messages20','achievementMessages20','achievementMessages20Desc'],['messages40','achievementMessages40','achievementMessages40Desc'],['messages','achievementMessages','achievementMessagesDesc'],
+    ];
     const fragment=document.createDocumentFragment();
     for(const[id,title,description]of items){
       const unlocked=achievements.has(id),card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;
@@ -131,7 +145,7 @@ function renderMenuDetail(){
 }
 const achievementQueue:string[]=[];let showingAchievement=false;
 function notifyAchievement(id:AchievementId){
-  const title=t(id==='win'?'achievementWin':id==='loss'?'achievementLoss':id==='draw'?'achievementDraw':'achievementMessages');
+  const title=t(achievementTitles[id]);
   achievementQueue.push(`${t('achievementNotice')}: ${title}`);if(showingAchievement)return;showNextAchievement();
 }
 function showNextAchievement(){
@@ -215,4 +229,10 @@ menuDetailClose.onclick=closeMenuDetail;
 bookMessageClose.onclick=closeBookMessage;bookMessageBackdrop.onclick=closeBookMessage;
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){closeBookMessage();return;}if(!historyPanel.hidden){setHistoryOpen(false);return;}if(!menuDetail.hidden){closeMenuDetail();return;}const wasOpen=!menuPanel.hidden;closeMenu();refreshLanguage();if(wasOpen)menuToggle.focus();});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
+document.addEventListener('pointerover',event=>{
+  if(event.pointerType==='touch'||!(event.target instanceof Element))return;
+  const control=event.target.closest('button:not(:disabled),a[href],#globo');
+  if(!control||event.relatedTarget instanceof Node&&control.contains(event.relatedTarget))return;
+  audio.hover();
+});
 window.addEventListener('resize',()=>measure(chess));measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say({kind:'ui',key:'wantToPlay'});
