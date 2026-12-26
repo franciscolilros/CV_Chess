@@ -29,6 +29,11 @@ const menuDetail=document.getElementById('menu-detail') as HTMLElement;
 const menuDetailTitle=document.getElementById('menu-detail-title') as HTMLHeadingElement;
 const menuDetailContent=document.getElementById('menu-detail-content') as HTMLDivElement;
 const menuDetailClose=document.getElementById('menu-detail-close') as HTMLButtonElement;
+const bookMessageBackdrop=document.getElementById('book-message-backdrop') as HTMLButtonElement;
+const bookMessageDialog=document.getElementById('book-message-dialog') as HTMLElement;
+const bookMessageTitle=document.getElementById('book-message-title') as HTMLHeadingElement;
+const bookMessageText=document.getElementById('book-message-text') as HTMLParagraphElement;
+const bookMessageClose=document.getElementById('book-message-close') as HTMLButtonElement;
 const achievementToast=document.getElementById('achievement-toast') as HTMLElement;
 const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
 const languageIcon=document.getElementById('language-icon') as HTMLImageElement;
@@ -36,9 +41,11 @@ const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
 const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
 const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
 let openDetailKey:'achievements'|'messageBook'|null=null;
+let lastBookBubble:HTMLButtonElement|null=null;
 const EMAIL='franciscolilros@gmail.com';
 const LINKEDIN_URL='https://www.linkedin.com/in/franciscolillo/';
 const GITHUB_URL='https://github.com/franciscolilros';
+function playUIClick(){audio.activate();audio.uiClick();}
 emailLink.href=contactLink.href=`mailto:${EMAIL}`;
 hireLink.href=LINKEDIN_URL;
 githubLink.href=GITHUB_URL;
@@ -50,10 +57,12 @@ function refreshLanguage(){
   canvas.setAttribute('aria-label',t('canvas'));
   menuPanel.setAttribute('aria-label',t('mainMenu'));
   bubble.title=t('openHistory');
-  historyTitle.textContent=t('historyTitle');historyClose.textContent=t('close');
+  historyTitle.textContent=t('historyTitle');historyClose.textContent='×';historyClose.setAttribute('aria-label',t('close'));historyClose.title=t('close');
   achievementsButton.setAttribute('aria-label',t('achievements'));achievementsButton.title=t('achievements');
   messageBookButton.setAttribute('aria-label',t('messageBook'));messageBookButton.title=t('messageBook');
-  menuDetailClose.textContent=t('close');if(openDetailKey){menuDetailTitle.textContent=t(openDetailKey);renderMenuDetail();}
+  menuDetailClose.textContent='×';menuDetailClose.setAttribute('aria-label',t('close'));menuDetailClose.title=t('close');
+  bookMessageClose.textContent='×';bookMessageClose.setAttribute('aria-label',t('close'));bookMessageClose.title=t('close');
+  if(openDetailKey){menuDetailTitle.textContent=t(openDetailKey);renderMenuDetail();}
   endActions.setAttribute('aria-label',t('endMenu'));
   menuToggle.setAttribute('aria-label',menuPanel.hidden?t('menuOpen'):t('menuClose'));
   const audioLabel=audio.isMuted?t('enableAudio'):t('muteAudio');
@@ -75,13 +84,14 @@ dialogs.onHistoryChange=messages=>{
   if(messageBook.complete)unlockAchievement('messages');
   if(changed&&openDetailKey==='messageBook')renderMenuDetail();
 };
-function setHistoryOpen(open:boolean){historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
+function setHistoryOpen(open:boolean){if(historyPanel.hidden===open)return;playUIClick();historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
 function openMenuDetail(key:'achievements'|'messageBook'){
-  openDetailKey=key;renderMenuDetail();closeMenu();refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
+  playUIClick();openDetailKey=key;renderMenuDetail();closeMenu(false);refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
 }
 function renderMenuDetail(){
   menuDetailContent.replaceChildren();
   menuDetailContent.classList.toggle('message-book-content',openDetailKey==='messageBook');
+  menuDetail.classList.toggle('book-open',openDetailKey==='messageBook');
   if(openDetailKey==='achievements'){
     const items:[AchievementId,'achievementWin'|'achievementLoss'|'achievementDraw'|'achievementMessages','achievementWinDesc'|'achievementLossDesc'|'achievementDrawDesc'|'achievementMessagesDesc'][]=[['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc'],['messages','achievementMessages','achievementMessagesDesc']];
     const fragment=document.createDocumentFragment();
@@ -107,7 +117,14 @@ function renderMenuDetail(){
     if(!items.length)continue;
     const section=document.createElement('section');section.className='message-book-section';
     const heading=document.createElement('h3');heading.textContent=t(label as 'bookEssentials'|'bookImportant'|'bookMedium'|'bookSecondary'|'bookEasterEgg');section.append(heading);
-    for(const item of items){const entry=document.createElement('p');entry.className=`message-book-entry${messageBook.has(item.id)?' discovered':' undiscovered'}`;entry.textContent=language==='es'?item.es:item.en;section.append(entry);}
+    for(const item of items){
+      const discovered=messageBook.has(item.id),entry=document.createElement('button');
+      entry.className=`message-book-bubble${discovered?' discovered':' undiscovered'}`;
+      entry.setAttribute('aria-label',discovered?(language==='es'?item.es:item.en):t('bookUndiscovered'));
+      entry.type='button';entry.disabled=!discovered;
+      if(discovered){entry.textContent=language==='es'?item.es:item.en;entry.onclick=()=>openBookMessage(entry,language==='es'?item.es:item.en);}
+      section.append(entry);
+    }
     fragment.append(section);
   }
   menuDetailContent.append(fragment);
@@ -123,7 +140,16 @@ function showNextAchievement(){
   window.setTimeout(()=>{achievementToast.hidden=true;showNextAchievement();},2800);
 }
 function unlockAchievement(id:AchievementId){if(achievements.unlock(id)){notifyAchievement(id);if(openDetailKey==='achievements')renderMenuDetail();}}
-function closeMenuDetail(){menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
+function openBookMessage(trigger:HTMLButtonElement,text:string){
+  playUIClick();lastBookBubble=trigger;bookMessageTitle.textContent=t('messageBook');bookMessageText.textContent=text;
+  bookMessageDialog.hidden=false;bookMessageBackdrop.hidden=false;bookMessageClose.focus();
+}
+function closeBookMessage(){
+  if(bookMessageDialog.hidden)return;
+  playUIClick();bookMessageDialog.hidden=true;bookMessageBackdrop.hidden=true;
+  if(lastBookBubble?.isConnected)lastBookBubble.focus();else messageBookButton.focus();
+}
+function closeMenuDetail(){if(menuDetail.hidden)return;playUIClick();menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
 chess.onSelect=()=>audio.select();
 chess.onMove=move=>{
   if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();
@@ -165,17 +191,19 @@ canvas.addEventListener('pointerup',event=>{
 canvas.addEventListener('pointercancel',event=>{const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;dragCandidate=null;if(candidate.active){const{k}=getScale(),now=performance.now();setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now,releasedAt:now});suppressBoardClick=true;}});
 canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}audio.activate();const now=performance.now();if(isEnteringGame(now,chess))return;chess.click(event,getScale().k,getScale().cx,getScale().top,now,message=>dialogs.say(message));};
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
-const closeMenu=()=>{menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
-menuToggle.onclick=()=>{audio.activate();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
-audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
-languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);};
-for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>closeMenu();
+const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playUIClick();menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
+menuToggle.onclick=()=>{playUIClick();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
+audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();if(!muted)audio.uiClick();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
+languageButton.onclick=()=>{playUIClick();toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);};
+for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>{playUIClick();closeMenu(false);};
+emailLink.onclick=()=>playUIClick();
 bubble.onclick=()=>setHistoryOpen(historyPanel.hidden);
 bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHistoryOpen(historyPanel.hidden);}};
 historyClose.onclick=()=>setHistoryOpen(false);
 achievementsButton.onclick=()=>openMenuDetail('achievements');
 messageBookButton.onclick=()=>openMenuDetail('messageBook');
 menuDetailClose.onclick=closeMenuDetail;
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!historyPanel.hidden){setHistoryOpen(false);return;}if(!menuDetail.hidden){closeMenuDetail();return;}closeMenu();refreshLanguage();menuToggle.focus();});
+bookMessageClose.onclick=closeBookMessage;bookMessageBackdrop.onclick=closeBookMessage;
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){closeBookMessage();return;}if(!historyPanel.hidden){setHistoryOpen(false);return;}if(!menuDetail.hidden){closeMenuDetail();return;}const wasOpen=!menuPanel.hidden;closeMenu();refreshLanguage();if(wasOpen)menuToggle.focus();});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
 window.addEventListener('resize',()=>measure(chess));measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say({kind:'ui',key:'wantToPlay'});

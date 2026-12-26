@@ -33,6 +33,7 @@ export class AudioController {
   }
 
   select(){this.play([{frequency:760,end:640,duration:.055,volume:.045,type:'triangle'}]);}
+  uiClick(){this.play([{frequency:620,end:520,duration:.045,volume:.025,type:'square'}]);}
   move(){this.play([{frequency:410,end:290,duration:.085,volume:.055,type:'square'}]);}
   capture(){this.play([{frequency:280,end:135,duration:.12,volume:.07,type:'sawtooth'}]);}
   check(){this.play([{frequency:560,duration:.075,volume:.055,type:'square'},{frequency:760,duration:.09,volume:.05,type:'square',delay:.09}]);}

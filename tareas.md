@@ -11,6 +11,8 @@
 - [x] Añadir logros persistentes por victoria, derrota, tablas y descubrir todos los mensajes.
 - [x] Mostrar una notificación en la esquina inferior derecha al desbloquear un logro.
 - [x] Añadir el Libro de mensajes agrupado en esenciales, importantes, medios, ocasionales y easter eggs; los mensajes descubiertos se guardan y aparecen iluminados.
+- [x] Mostrar el Libro de mensajes en una ventana amplia, con bocadillos visibles pero sombreados y sin texto mientras estén bloqueados; los descubiertos muestran el texto y se amplían al pulsarlos.
+- [x] Usar una X para cerrar las ventanas y añadir un efecto de clic breve a sus aperturas, cierres y controles interactivos.
 - [ ] Ampliar la pool hasta unos 80–100 diálogos a medida que el usuario los proporcione. Hay 26 mensajes ahora: 4 de apertura, 15 **Importantes** y 7 **Medios**. Tiers restantes: **Secundarios** y **Easter eggs**, con pesos decrecientes.
 - [ ] Añadir easter eggs cuando el usuario los proporcione.
 - [ ] Calibrar la fuerza del bot contra partidas de referencia antes de afirmar que alcanza 1700 Elo.
