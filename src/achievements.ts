@@ -1,4 +1,4 @@
-export type AchievementId='win'|'loss'|'draw';
+export type AchievementId='win'|'loss'|'draw'|'messages';
 
 const STORAGE_KEY='portfolio-achievements-v1';
 
@@ -19,7 +19,7 @@ export class Achievements {
   private read(){
     try{
       const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)??'[]');
-      return new Set<AchievementId>(Array.isArray(saved)?saved.filter((id):id is AchievementId=>id==='win'||id==='loss'||id==='draw'):[]);
+      return new Set<AchievementId>(Array.isArray(saved)?saved.filter((id):id is AchievementId=>id==='win'||id==='loss'||id==='draw'||id==='messages'):[]);
     }catch{return new Set<AchievementId>();}
   }
 }

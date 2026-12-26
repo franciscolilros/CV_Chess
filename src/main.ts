@@ -4,10 +4,12 @@ import { Achievements, type AchievementId } from './achievements';
 import { AudioController } from './audio';
 import { ChessGame } from './chess';
 import { Dialogs, localizeMessage, type MessageRef } from './dialogs';
+import { DIALOGUE_POOL, OPENING_DIALOGUES, type DialogueTier } from './dialogs';
 import { getLanguage, t, toggleLanguage } from './i18n';
+import { MessageBook } from './message-book';
 import { beginSitting, getScale, isEnteringGame, measure, paint, setDragVisual, setDropOrigin, setHover } from './scene';
 
-const audio=new AudioController(),chess=new ChessGame(),dialogs=new Dialogs(()=>audio.speech()),achievements=new Achievements();
+const audio=new AudioController(),chess=new ChessGame(),dialogs=new Dialogs(()=>audio.speech()),achievements=new Achievements(),messageBook=new MessageBook();
 applyColors();
 const box=document.getElementById('caja') as HTMLButtonElement;
 const canvas=document.getElementById('c') as HTMLCanvasElement;
@@ -27,6 +29,7 @@ const menuDetail=document.getElementById('menu-detail') as HTMLElement;
 const menuDetailTitle=document.getElementById('menu-detail-title') as HTMLHeadingElement;
 const menuDetailContent=document.getElementById('menu-detail-content') as HTMLDivElement;
 const menuDetailClose=document.getElementById('menu-detail-close') as HTMLButtonElement;
+const achievementToast=document.getElementById('achievement-toast') as HTMLElement;
 const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
 const languageIcon=document.getElementById('language-icon') as HTMLImageElement;
 const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
@@ -50,7 +53,7 @@ function refreshLanguage(){
   historyTitle.textContent=t('historyTitle');historyClose.textContent=t('close');
   achievementsButton.setAttribute('aria-label',t('achievements'));achievementsButton.title=t('achievements');
   messageBookButton.setAttribute('aria-label',t('messageBook'));messageBookButton.title=t('messageBook');
-  menuDetailClose.textContent=t('close');if(openDetailKey)menuDetailTitle.textContent=t(openDetailKey);
+  menuDetailClose.textContent=t('close');if(openDetailKey){menuDetailTitle.textContent=t(openDetailKey);renderMenuDetail();}
   endActions.setAttribute('aria-label',t('endMenu'));
   menuToggle.setAttribute('aria-label',menuPanel.hidden?t('menuOpen'):t('menuClose'));
   const audioLabel=audio.isMuted?t('enableAudio'):t('muteAudio');
@@ -66,30 +69,65 @@ function renderHistory(messages:readonly MessageRef[]){
   for(const message of messages){const entry=document.createElement('p');entry.className='history-message';entry.textContent=localizeMessage(message);fragment.append(entry);}
   historyList.replaceChildren(fragment);historyList.scrollTop=historyList.scrollHeight;
 }
-dialogs.onHistoryChange=renderHistory;
+dialogs.onHistoryChange=messages=>{
+  renderHistory(messages);
+  const changed=messageBook.record(messages);
+  if(messageBook.complete)unlockAchievement('messages');
+  if(changed&&openDetailKey==='messageBook')renderMenuDetail();
+};
 function setHistoryOpen(open:boolean){historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
 function openMenuDetail(key:'achievements'|'messageBook'){
   openDetailKey=key;renderMenuDetail();closeMenu();refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
 }
 function renderMenuDetail(){
   menuDetailContent.replaceChildren();
-  if(openDetailKey!=='achievements')return;
-  const items:[AchievementId,string,string][]=[['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc']];
-  const fragment=document.createDocumentFragment();
-  for(const[id,title,description]of items){
-    const unlocked=achievements.has(id),card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;
-    const name=document.createElement('h3');name.textContent=t(title as Parameters<typeof t>[0]);
-    const detail=document.createElement('p');detail.textContent=t(description as Parameters<typeof t>[0]);
-    const status=document.createElement('span');status.className='achievement-status';status.textContent=t(unlocked?'achievementUnlocked':'achievementLocked');
-    card.append(name,detail,status);fragment.append(card);
+  menuDetailContent.classList.toggle('message-book-content',openDetailKey==='messageBook');
+  if(openDetailKey==='achievements'){
+    const items:[AchievementId,'achievementWin'|'achievementLoss'|'achievementDraw'|'achievementMessages','achievementWinDesc'|'achievementLossDesc'|'achievementDrawDesc'|'achievementMessagesDesc'][]=[['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc'],['messages','achievementMessages','achievementMessagesDesc']];
+    const fragment=document.createDocumentFragment();
+    for(const[id,title,description]of items){
+      const unlocked=achievements.has(id),card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;
+      const name=document.createElement('h3');name.textContent=t(title);
+      const detail=document.createElement('p');detail.textContent=t(description);
+      const status=document.createElement('span');status.className='achievement-status';status.textContent=t(unlocked?'achievementUnlocked':'achievementLocked');
+      card.append(name,detail,status);fragment.append(card);
+    }
+    menuDetailContent.append(fragment);return;
+  }
+  if(openDetailKey!=='messageBook')return;
+  const groups:[string,readonly {id:string;en:string;es:string}[]][]=[
+    ['bookEssentials',OPENING_DIALOGUES],
+    ['bookImportant',DIALOGUE_POOL.filter(item=>item.tier==='important')],
+    ['bookMedium',DIALOGUE_POOL.filter(item=>item.tier==='medium')],
+    ['bookSecondary',DIALOGUE_POOL.filter(item=>item.tier==='secondary')],
+    ['bookEasterEgg',DIALOGUE_POOL.filter(item=>item.tier==='easterEgg')],
+  ];
+  const fragment=document.createDocumentFragment(),language=getLanguage();
+  for(const[label,items]of groups){
+    if(!items.length)continue;
+    const section=document.createElement('section');section.className='message-book-section';
+    const heading=document.createElement('h3');heading.textContent=t(label as 'bookEssentials'|'bookImportant'|'bookMedium'|'bookSecondary'|'bookEasterEgg');section.append(heading);
+    for(const item of items){const entry=document.createElement('p');entry.className=`message-book-entry${messageBook.has(item.id)?' discovered':' undiscovered'}`;entry.textContent=language==='es'?item.es:item.en;section.append(entry);}
+    fragment.append(section);
   }
   menuDetailContent.append(fragment);
 }
+const achievementQueue:string[]=[];let showingAchievement=false;
+function notifyAchievement(id:AchievementId){
+  const title=t(id==='win'?'achievementWin':id==='loss'?'achievementLoss':id==='draw'?'achievementDraw':'achievementMessages');
+  achievementQueue.push(`${t('achievementNotice')}: ${title}`);if(showingAchievement)return;showNextAchievement();
+}
+function showNextAchievement(){
+  const message=achievementQueue.shift();if(!message){showingAchievement=false;return;}
+  showingAchievement=true;achievementToast.textContent=message;achievementToast.hidden=false;
+  window.setTimeout(()=>{achievementToast.hidden=true;showNextAchievement();},2800);
+}
+function unlockAchievement(id:AchievementId){if(achievements.unlock(id)){notifyAchievement(id);if(openDetailKey==='achievements')renderMenuDetail();}}
 function closeMenuDetail(){menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
 chess.onSelect=()=>audio.select();
 chess.onMove=move=>{
   if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();
-  if(chess.finished){audio.finish();const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';if(achievements.unlock(id)&&openDetailKey==='achievements')renderMenuDetail();}
+  if(chess.finished){audio.finish();const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';unlockAchievement(id);}
 };
 function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
 function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
@@ -130,7 +168,7 @@ canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}a
 const closeMenu=()=>{menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
 menuToggle.onclick=()=>{audio.activate();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
-languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);if(openDetailKey)renderMenuDetail();};
+languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);};
 for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>closeMenu();
 bubble.onclick=()=>setHistoryOpen(historyPanel.hidden);
 bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHistoryOpen(historyPanel.hidden);}};

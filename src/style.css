@@ -55,5 +55,15 @@ body.history-open #globo{visibility:hidden}
 .achievement-card.unlocked{border-color:var(--yellow)}
 .achievement-card.unlocked .achievement-status{background:var(--yellow)}
 @media(max-width:480px){#menu-detail-content{flex-direction:column}.achievement-card{flex:none}}
+#menu-detail-content.message-book-content{display:block;padding:8px 4px 2px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--burgundy) var(--background)}
+.message-book-section{margin:0 0 12px}
+.message-book-section h3{margin:0 0 5px;padding:4px 6px;background:var(--burgundy);color:var(--cream);font:600 15px/1.2 'Pixelify Sans',monospace}
+.message-book-entry{margin:0;padding:6px 7px;border-bottom:1px solid var(--burgundy-dark);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.message-book-entry.undiscovered{color:var(--burgundy-dark);background:var(--shadow)}
+.message-book-entry.discovered{color:var(--cream)}
+#achievement-toast{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:12;max-width:min(340px,calc(100vw - 28px));padding:10px 14px;background:var(--burgundy);color:var(--cream);border:3px solid var(--cream);box-shadow:0 0 0 3px var(--shadow);font:600 16px/1.3 'Pixelify Sans',monospace;animation:achievement-toast-in 160ms steps(3,end)}
+#achievement-toast[hidden]{display:none}
+@keyframes achievement-toast-in{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media (prefers-reduced-motion: reduce){#globo.bubble-pop,#achievement-toast{animation:none}}
 @media (prefers-reduced-motion: reduce){#globo.bubble-pop{animation:none}}
 button:focus-visible{outline:3px solid var(--cream)}
