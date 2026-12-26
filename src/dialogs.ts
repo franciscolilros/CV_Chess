@@ -85,10 +85,9 @@ export class Dialogs {
 
   constructor(private readonly onTextBeat:()=>void = () => {}) {}
 
-  say(message:MessageRef) {
+  say(message:MessageRef, remember=true) {
     this.currentMessage=message;
-    this.history.push(message);
-    this.onHistoryChange(this.history);
+    if(remember){this.history.push(message);this.onHistoryChange(this.history);}
     this.present(localizeMessage(message));
   }
 

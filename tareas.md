@@ -5,8 +5,11 @@
 - [x] Ajustar la portada a “Wanna play?” y poner música y bandera en mitades contiguas de una fila del menú.
 - [x] Añadir historial de mensajes: se abre desde el bocadillo, muestra los mensajes anteriores y permite desplazarse por ellos.
 - [x] Al cambiar el idioma, volver a traducir el mensaje actual y todo el historial.
+- [x] Mostrar “Idioma cambiado” en el bocadillo sin añadirlo al historial.
 - [x] Añadir al menú las pestañas **Logros** y **Libro de mensajes**, vacías por ahora.
 - [x] Representar Logros y Libro de mensajes con iconos pixel art alineados en una fila del menú.
+- [x] Añadir logros persistentes por victoria, derrota y tablas.
+- [ ] Añadir el logro por ver todos los mensajes cuando se implemente el Libro de mensajes.
 - [ ] Ampliar la pool hasta unos 80–100 diálogos a medida que el usuario los proporcione. Hay 26 mensajes ahora: 4 de apertura, 15 **Importantes** y 7 **Medios**. Tiers restantes: **Secundarios** y **Easter eggs**, con pesos decrecientes.
 - [ ] Añadir easter eggs cuando el usuario los proporcione.
 - [ ] Calibrar la fuerza del bot contra partidas de referencia antes de afirmar que alcanza 1700 Elo.

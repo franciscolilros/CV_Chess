@@ -1,12 +1,13 @@
 import './style.css';
 import { applyColors } from './colors';
+import { Achievements, type AchievementId } from './achievements';
 import { AudioController } from './audio';
 import { ChessGame } from './chess';
 import { Dialogs, localizeMessage, type MessageRef } from './dialogs';
 import { getLanguage, t, toggleLanguage } from './i18n';
 import { beginSitting, getScale, isEnteringGame, measure, paint, setDragVisual, setDropOrigin, setHover } from './scene';
 
-const audio=new AudioController(),chess=new ChessGame(),dialogs=new Dialogs(()=>audio.speech());
+const audio=new AudioController(),chess=new ChessGame(),dialogs=new Dialogs(()=>audio.speech()),achievements=new Achievements();
 applyColors();
 const box=document.getElementById('caja') as HTMLButtonElement;
 const canvas=document.getElementById('c') as HTMLCanvasElement;
@@ -68,11 +69,28 @@ function renderHistory(messages:readonly MessageRef[]){
 dialogs.onHistoryChange=renderHistory;
 function setHistoryOpen(open:boolean){historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
 function openMenuDetail(key:'achievements'|'messageBook'){
-  openDetailKey=key;menuDetailContent.replaceChildren();closeMenu();refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
+  openDetailKey=key;renderMenuDetail();closeMenu();refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
+}
+function renderMenuDetail(){
+  menuDetailContent.replaceChildren();
+  if(openDetailKey!=='achievements')return;
+  const items:[AchievementId,string,string][]=[['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc']];
+  const fragment=document.createDocumentFragment();
+  for(const[id,title,description]of items){
+    const unlocked=achievements.has(id),card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;
+    const name=document.createElement('h3');name.textContent=t(title as Parameters<typeof t>[0]);
+    const detail=document.createElement('p');detail.textContent=t(description as Parameters<typeof t>[0]);
+    const status=document.createElement('span');status.className='achievement-status';status.textContent=t(unlocked?'achievementUnlocked':'achievementLocked');
+    card.append(name,detail,status);fragment.append(card);
+  }
+  menuDetailContent.append(fragment);
 }
 function closeMenuDetail(){menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
 chess.onSelect=()=>audio.select();
-chess.onMove=move=>{if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();if(chess.finished)audio.finish();};
+chess.onMove=move=>{
+  if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();
+  if(chess.finished){audio.finish();const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';if(achievements.unlock(id)&&openDetailKey==='achievements')renderMenuDetail();}
+};
 function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
 function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
@@ -112,7 +130,7 @@ canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}a
 const closeMenu=()=>{menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
 menuToggle.onclick=()=>{audio.activate();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
-languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'});};
+languageButton.onclick=()=>{toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);if(openDetailKey)renderMenuDetail();};
 for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>closeMenu();
 bubble.onclick=()=>setHistoryOpen(historyPanel.hidden);
 bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHistoryOpen(historyPanel.hidden);}};

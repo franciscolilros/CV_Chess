@@ -47,6 +47,13 @@ body.history-open #globo{visibility:hidden}
 #message-history-list{display:flex;min-height:0;padding:12px 4px 4px;flex-direction:column;gap:9px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:var(--burgundy) var(--background)}
 .history-message{align-self:flex-end;max-width:92%;box-sizing:border-box;margin:0;padding:8px 11px;background:var(--cream);color:var(--text);border:3px solid var(--burgundy);box-shadow:2px 2px 0 var(--shadow);font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 #menu-detail{min-height:150px;height:min(260px,48vh)}
-#menu-detail-content{flex:1;min-height:0}
+#menu-detail-content{display:flex;flex:1;min-height:0;gap:8px;padding-top:10px;overflow:auto}
+.achievement-card{display:flex;flex:1 1 0;min-width:0;flex-direction:column;gap:5px;padding:8px;background:var(--shadow);border:2px solid var(--burgundy);color:var(--cream)}
+.achievement-card h3{margin:0;color:var(--cream);font:600 15px/1.2 'Pixelify Sans',monospace}
+.achievement-card p{flex:1;margin:0;font-size:13px;line-height:1.35}
+.achievement-status{align-self:flex-start;padding:2px 4px;color:var(--background);background:var(--burgundy);font-size:11px}
+.achievement-card.unlocked{border-color:var(--yellow)}
+.achievement-card.unlocked .achievement-status{background:var(--yellow)}
+@media(max-width:480px){#menu-detail-content{flex-direction:column}.achievement-card{flex:none}}
 @media (prefers-reduced-motion: reduce){#globo.bubble-pop{animation:none}}
 button:focus-visible{outline:3px solid var(--cream)}
