@@ -28,7 +28,10 @@
         <span></span><span></span><span></span>
       </button>
       <nav id="menu-panel" aria-label="Main menu" hidden>
-        <button id="audio-toggle" type="button" aria-label="Mute music and sounds" aria-pressed="false" title="Mute music and sounds">♪</button>
+        <div id="audio-language-row">
+          <button id="audio-toggle" type="button" aria-label="Mute music and sounds" aria-pressed="false" title="Mute music and sounds">♪</button>
+          <button id="language-toggle" type="button" aria-label="Switch to Spanish" title="Switch to Spanish"><img id="language-icon" src="/flags/es.svg" alt="" aria-hidden="true" /></button>
+        </div>
         <a id="contact-link">Contact me</a>
         <a id="hire-link" target="_blank" rel="noopener noreferrer">Hire me</a>
         <a id="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -40,7 +43,6 @@
             <svg viewBox="0 0 20 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="var(--shadow)" d="M1 2h3V1h5l1 2 1-2h5v1h3v13h-3v1h-5l-1-2-1 2H4v-1H1z"/><path fill="var(--cream)" d="M3 3h5l2 2 2-2h5v10h-5l-2 2-2-2H3z"/><path fill="var(--burgundy)" d="M9 4h2v9H9zM4 5h3v1H4zm0 3h3v1H4zm9-3h3v1h-3zm0 3h3v1h-3z"/></svg>
           </button>
         </div>
-        <button id="language-toggle" type="button" aria-label="Switch to Spanish" title="Switch to Spanish"><img id="language-icon" src="/flags/es.svg" alt="" aria-hidden="true" /></button>
       </nav>
     </div>
     <section id="menu-detail" role="dialog" aria-modal="false" aria-labelledby="menu-detail-title" hidden>

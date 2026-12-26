@@ -1,6 +1,5 @@
 import { Chess } from 'chess.js';
-import { t, type TextKey } from './i18n';
-import { DialoguePool } from './dialogs';
+import { DialoguePool, type MessageRef } from './dialogs';
 
 export type Move = any;
 
@@ -19,7 +18,7 @@ export class ChessGame {
   private dialoguePool=new DialoguePool();
   private botRequestId=0;
   private activeBotRequestId=0;
-  private pendingSay:(text:string)=>void=()=>{};
+  private pendingSay:(message:MessageRef)=>void=()=>{};
   private botWorker=new Worker(new URL('./bot.worker.ts',import.meta.url),{type:'module'});
 
   constructor(){
@@ -41,14 +40,14 @@ export class ChessGame {
   get finished() { return !!this.game && this.game.game_over(); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number):string { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
-  private respond(say: (text: string)=>void) {
+  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
+  private respond(say: (message:MessageRef)=>void) {
     if(!this.game||this.game.turn()!=='b')return;
     this.pendingSay=say;
     this.activeBotRequestId=++this.botRequestId;
     this.botWorker.postMessage({id:this.activeBotRequestId,fen:this.game.fen(),budgetMs:900,maxDepth:6});
   }
-  private finishBotMove(move:Move,say:(text:string)=>void){
+  private finishBotMove(move:Move,say:(message:MessageRef)=>void){
     let chosen:Move=null;
     if(this.game&&this.game.turn()==='b'){
       try{if(move)chosen=this.game.move(move);}catch{}
@@ -58,11 +57,11 @@ export class ChessGame {
     this.thinking=false;
     if(chosen?.captured)this.reactionUntil=performance.now()+320;
     this.animationLockUntil=performance.now()+this.animationDuration;
-    if (this.game.in_checkmate()) say(t('checkmate'));
-    else if (this.game.game_over()) say(t('draw'));
+    if (this.game.in_checkmate()) say({kind:'ui',key:'checkmate'});
+    else if (this.game.game_over()) say({kind:'ui',key:'draw'});
     else say(this.dialoguePool.next());
   }
-  click(event: MouseEvent, k: number, cx: number, top: number, now: number, say: (text:string)=>void) {
+  click(event: MouseEvent, k: number, cx: number, top: number, now: number, say: (message:MessageRef)=>void) {
     if(now<this.animationLockUntil)return;
     if (!this.game || this.game.turn()!=='w' || this.game.game_over()) return;
     const i=Math.floor(event.clientX/k)-(cx-48), j=Math.floor(event.clientY/k)-(top+Math.round(Math.sin(now/800)*2)+42);
@@ -71,7 +70,7 @@ export class ChessGame {
     if(this.selected&&this.destinations.includes(square)){
       this.lastMove=this.game.move({from:this.selected,to:square,promotion:'q'});this.selected=null;this.destinations=[];this.onMove(this.lastMove);
       this.animationLockUntil=now+this.animationDuration;
-      if(this.game.game_over()){this.thinking=false;say(this.game.in_checkmate()?t('playerWon'):t('draw'));}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
+      if(this.game.game_over()){this.thinking=false;say({kind:'ui',key:this.game.in_checkmate()?'playerWon':'draw'});}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
       return;
     }
     const piece=this.game.get(square);this.selected=piece&&piece.color==='w'?square:null;

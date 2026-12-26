@@ -3,7 +3,7 @@ export type Language='en'|'es';
 const text={
   en:{
     sit:'Sit down and play',
-    wantToPlay:'Wanna Play',
+    wantToPlay:'Wanna play?',
     checkmate:'Checkmate. Good game!',
     draw:'It’s a draw. Good game!',
     playerWon:'You got me! Well played.',
@@ -59,6 +59,7 @@ const text={
 
 export type TextKey=keyof typeof text.en;
 let language:Language='en';
-export const t=(key:TextKey)=>text[language][key] as string;
+export const translate=(locale:Language,key:TextKey)=>text[locale][key] as string;
+export const t=(key:TextKey)=>translate(language,key);
 export const getLanguage=()=>language;
 export function toggleLanguage(){language=language==='en'?'es':'en';document.documentElement.lang=language;return language;}

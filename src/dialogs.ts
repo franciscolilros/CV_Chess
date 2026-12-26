@@ -1,8 +1,9 @@
-import { getLanguage, type Language } from './i18n';
+import { getLanguage, translate, type Language, type TextKey } from './i18n';
 
 export type DialogueTier='important'|'medium'|'secondary'|'easterEgg';
 export type Dialogue={id:string;tier:DialogueTier;en:string;es:string;weight?:number};
 export type OpeningDialogue={id:string;en:string;es:string};
+export type MessageRef={kind:'ui';key:TextKey}|{kind:'dialogue';id:string};
 
 export const DIALOGUE_TIER_WEIGHTS:Record<DialogueTier,number>={
   important:8,
@@ -43,17 +44,23 @@ export const DIALOGUE_POOL:Dialogue[]=[
   {id:'algebraic_structures',tier:'important',en:'Abstract algebra is my nightmare and my passion. Every mathematician has to suffer through it.',es:'Estructura algebraica es mi pesadilla y mi pasión. Todo matemático debe sufrirla.'},
 ];
 
+export function localizeMessage(message:MessageRef,language:Language=getLanguage()):string{
+  if(message.kind==='ui')return translate(language,message.key);
+  const dialogue=OPENING_DIALOGUES.find(item=>item.id===message.id)??DIALOGUE_POOL.find(item=>item.id===message.id);
+  return dialogue?language==='es'?dialogue.es:dialogue.en:message.id;
+}
+
 export class DialoguePool {
   private openingIndex=0;
   private lastId='';
 
   reset(){this.openingIndex=0;this.lastId='';}
 
-  next(language:Language=getLanguage()):string{
-    if(this.openingIndex<OPENING_DIALOGUES.length){const dialogue=OPENING_DIALOGUES[this.openingIndex++];return language==='es'?dialogue.es:dialogue.en;}
+  next():MessageRef{
+    if(this.openingIndex<OPENING_DIALOGUES.length){const dialogue=OPENING_DIALOGUES[this.openingIndex++];return{kind:'dialogue',id:dialogue.id};}
     const candidates=DIALOGUE_POOL.filter(item=>item.id!==this.lastId),dialogue=this.weighted(candidates.length?candidates:DIALOGUE_POOL);
     this.lastId=dialogue.id;
-    return language==='es'?dialogue.es:dialogue.en;
+    return{kind:'dialogue',id:dialogue.id};
   }
 
   private weighted(candidates:Dialogue[]):Dialogue{
@@ -66,20 +73,31 @@ export class DialoguePool {
 
 export class Dialogs {
   private readonly element = document.getElementById('globo') as HTMLDivElement;
-  private readonly history:string[]=[];
+  private readonly history:MessageRef[]=[];
+  private currentMessage:MessageRef|null=null;
   private timer = 0;
   private frame = 0;
   private quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private typing = false;
   private blinkTimer = 0;
   private blinkEndTimer = 0;
-  onHistoryChange:(messages:readonly string[])=>void=()=>{};
+  onHistoryChange:(messages:readonly MessageRef[])=>void=()=>{};
 
   constructor(private readonly onTextBeat:()=>void = () => {}) {}
 
-  say(text: string) {
-    this.history.push(text);
+  say(message:MessageRef) {
+    this.currentMessage=message;
+    this.history.push(message);
     this.onHistoryChange(this.history);
+    this.present(localizeMessage(message));
+  }
+
+  refreshLanguage(){
+    this.onHistoryChange(this.history);
+    if(this.currentMessage)this.present(localizeMessage(this.currentMessage));
+  }
+
+  private present(text:string){
     clearInterval(this.timer);
     this.typing = false;
     this.frame = 0;
@@ -98,7 +116,7 @@ export class Dialogs {
     }, 45);
   }
 
-  get messages():readonly string[]{return this.history;}
+  get messages():readonly MessageRef[]{return this.history;}
   get sprite() { return this.frame; }
   startBlink() {
     if(this.quiet)return;
