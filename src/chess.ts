@@ -41,7 +41,7 @@ export class ChessGame {
   get finished() { return !!this.game && this.game.game_over(); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number) { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); }
+  start(now: number):string { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
   private respond(say: (text: string)=>void) {
     if(!this.game||this.game.turn()!=='b')return;
     this.pendingSay=say;

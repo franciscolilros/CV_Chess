@@ -47,7 +47,8 @@ function refreshLanguage(){
   menuPanel.setAttribute('aria-label',t('mainMenu'));
   bubble.title=t('openHistory');
   historyTitle.textContent=t('historyTitle');historyClose.textContent=t('close');
-  achievementsButton.textContent=t('achievements');messageBookButton.textContent=t('messageBook');
+  achievementsButton.setAttribute('aria-label',t('achievements'));achievementsButton.title=t('achievements');
+  messageBookButton.setAttribute('aria-label',t('messageBook'));messageBookButton.title=t('messageBook');
   menuDetailClose.textContent=t('close');if(openDetailKey)menuDetailTitle.textContent=t(openDetailKey);
   endActions.setAttribute('aria-label',t('endMenu'));
   menuToggle.setAttribute('aria-label',menuPanel.hidden?t('menuOpen'):t('menuClose'));
@@ -72,7 +73,7 @@ function openMenuDetail(key:'achievements'|'messageBook'){
 function closeMenuDetail(){menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
 chess.onSelect=()=>audio.select();
 chess.onMove=move=>{if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();if(chess.finished)audio.finish();};
-function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{chess.start(performance.now());measure(chess);dialogs.say(t('gameStart'));};if(chess.playing)enter();else beginSitting(enter);}
+function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
 function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
 let dragCandidate:{pointerId:number;from:string;piece:any;down:PointerEvent;startX:number;startY:number;active:boolean;offsetX?:number;offsetY?:number}|null=null,suppressBoardClick=false;

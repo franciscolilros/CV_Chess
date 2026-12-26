@@ -3,8 +3,7 @@ export type Language='en'|'es';
 const text={
   en:{
     sit:'Sit down and play',
-    wantToPlay:'Want to play?',
-    gameStart:'You are White. I’ll tell you something with every move.',
+    wantToPlay:'Wanna Play',
     checkmate:'Checkmate. Good game!',
     draw:'It’s a draw. Good game!',
     playerWon:'You got me! Well played.',
@@ -31,8 +30,7 @@ const text={
   },
   es:{
     sit:'Sentarse a jugar',
-    wantToPlay:'¿Quieres jugar?',
-    gameStart:'Tú llevas blancas. Cada jugada, te cuento algo.',
+    wantToPlay:'¿Jugamos?',
     checkmate:'Jaque mate. ¡Buena partida!',
     draw:'Tablas. ¡Buena partida!',
     playerWon:'¡Me has ganado! Bien jugado.',
