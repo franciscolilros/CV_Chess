@@ -1,5 +1,5 @@
-export type AchievementId='win'|'loss'|'draw'|'messages'|'messages20'|'messages40'|'groupEssentials'|'groupImportant'|'groupMedium'|'groupSecondary'|'groupEasterEgg'|'easterEggKidMate';
-const ACHIEVEMENT_IDS:AchievementId[]=['win','loss','draw','messages','messages20','messages40','groupEssentials','groupImportant','groupMedium','groupSecondary','groupEasterEgg','easterEggKidMate'];
+export type AchievementId='win'|'loss'|'draw'|'messages'|'messages20'|'messages40'|'groupEssentials'|'groupImportant'|'groupMedium'|'groupSecondary'|'groupEasterEgg'|'easterEggKidMate'|'easterEggQuickMate'|'easterEggKonami'|'easterEggPoke';
+const ACHIEVEMENT_IDS:AchievementId[]=['win','loss','draw','messages','messages20','messages40','groupEssentials','groupImportant','groupMedium','groupSecondary','groupEasterEgg','easterEggKidMate','easterEggQuickMate','easterEggKonami','easterEggPoke'];
 
 const STORAGE_KEY='portfolio-achievements-v1';
 

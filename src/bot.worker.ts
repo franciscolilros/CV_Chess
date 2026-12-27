@@ -1,16 +1,24 @@
 import openingBook from './opening-book.json';
 
+type BotDifficulty='relax'|'club'|'serious';
 type MoveQuality='brilliant'|'good'|'inaccuracy'|'mistake'|'blunder';
 type MoveEvaluation={quality:MoveQuality;cpLoss:number;beforeCp:number;afterCp:number};
-type Request={id:number;fen:string;history?:string[];resetEval?:boolean};
+type Request={id:number;fen:string;history?:string[];resetEval?:boolean;difficulty?:BotDifficulty};
 type BookChoice={uci:string;count:number};
 type Book=Record<string,BookChoice[]>;
 
+const DIFFICULTY_CONFIG:Record<BotDifficulty,{elo:number;movetime:number}>={
+  relax:{elo:1150,movetime:400},
+  club:{elo:1500,movetime:700},
+  serious:{elo:1850,movetime:950},
+};
 const EASTER_EGG_LINE=['d4','f5','e4','fxe4','Nc3','Nf6','Bg5','Nc6','Bxf6','gxf6'];
 const book=openingBook as Book;
 const engine=new Worker('/engine/stockfish-19-lite-single.js');
 let ready=false;
 let active:Request|null=null;
+let currentDifficulty:BotDifficulty='club';
+let appliedDifficulty:BotDifficulty='club';
 let lastWhiteCp=25;
 let latestScoreCp:number|null=null;
 
@@ -53,19 +61,27 @@ function classifyMove(beforeCp:number,afterCp:number):MoveEvaluation{
 
 function search(request:Request){
   if(!ready)return;
+  const target=request.difficulty??currentDifficulty;
+  const config=DIFFICULTY_CONFIG[target];
+  if(appliedDifficulty!==target){
+    engine.postMessage(`setoption name UCI_Elo value ${config.elo}`);
+    appliedDifficulty=target;
+  }
   latestScoreCp=null;
   engine.postMessage(`position fen ${request.fen}`);
-  engine.postMessage('go movetime 900');
+  engine.postMessage(`go movetime ${config.movetime}`);
 }
 
 engine.onmessage=(event:MessageEvent<string>)=>{
   const line=String(event.data).trim();
   if(line==='uciok'){
     engine.postMessage('setoption name UCI_LimitStrength value true');
-    engine.postMessage('setoption name UCI_Elo value 1700');
+    engine.postMessage(`setoption name UCI_Elo value ${DIFFICULTY_CONFIG[currentDifficulty].elo}`);
+    appliedDifficulty=currentDifficulty;
     engine.postMessage('isready');
   }else if(line==='readyok'){
     ready=true;
+    self.postMessage({type:'ready'});
     if(active)search(active);
   }else if(line.startsWith('info ')&&active){
     const score=parseScoreCp(line);
@@ -80,18 +96,19 @@ engine.onmessage=(event:MessageEvent<string>)=>{
       evaluation=classifyMove(lastWhiteCp,afterWhiteCp);
       lastWhiteCp=afterWhiteCp;
     }
-    self.postMessage({id:request.id,move:uci&&uci!=='(none)'?fromUci(uci):null,evaluation});
+    self.postMessage({type:'move',id:request.id,move:uci&&uci!=='(none)'?fromUci(uci):null,evaluation});
   }
 };
 
 engine.postMessage('uci');
 self.onmessage=(event:MessageEvent<Request>)=>{
   const request=event.data;
+  if(request.difficulty)currentDifficulty=request.difficulty;
   if(request.resetEval)lastWhiteCp=25;
   const forcedMove=chooseForcedEasterEggMove(request.history);
-  if(forcedMove){active=null;self.postMessage({id:request.id,move:forcedMove,evaluation:null});return;}
+  if(forcedMove){active=null;self.postMessage({type:'move',id:request.id,move:forcedMove,evaluation:null});return;}
   const bookMove=chooseBookMove(request.fen);
-  if(bookMove){active=null;self.postMessage({id:request.id,move:bookMove,evaluation:null});return;}
+  if(bookMove){active=null;self.postMessage({type:'move',id:request.id,move:bookMove,evaluation:null});return;}
   active=request;
   search(request);
 };
