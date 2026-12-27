@@ -2,10 +2,11 @@ import openingBook from './opening-book.json';
 
 type MoveQuality='brilliant'|'good'|'inaccuracy'|'mistake'|'blunder';
 type MoveEvaluation={quality:MoveQuality;cpLoss:number;beforeCp:number;afterCp:number};
-type Request={id:number;fen:string;prevFen?:string;resetEval?:boolean};
+type Request={id:number;fen:string;history?:string[];resetEval?:boolean};
 type BookChoice={uci:string;count:number};
 type Book=Record<string,BookChoice[]>;
 
+const EASTER_EGG_LINE=['d4','f5','e4','fxe4','Nc3','Nf6','Bg5','Nc6','Bxf6','gxf6'];
 const book=openingBook as Book;
 const engine=new Worker('/engine/stockfish-19-lite-single.js');
 let ready=false;
@@ -15,6 +16,12 @@ let latestScoreCp:number|null=null;
 
 function fromUci(uci:string){
   return{from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})};
+}
+
+function chooseForcedEasterEggMove(history?:string[]):string|null{
+  if(!history||history.length%2!==1||history.length>=EASTER_EGG_LINE.length)return null;
+  for(let i=0;i<history.length;i++)if(history[i]!==EASTER_EGG_LINE[i])return null;
+  return EASTER_EGG_LINE[history.length];
 }
 
 function chooseBookMove(fen:string){
@@ -81,6 +88,8 @@ engine.postMessage('uci');
 self.onmessage=(event:MessageEvent<Request>)=>{
   const request=event.data;
   if(request.resetEval)lastWhiteCp=25;
+  const forcedMove=chooseForcedEasterEggMove(request.history);
+  if(forcedMove){active=null;self.postMessage({id:request.id,move:forcedMove,evaluation:null});return;}
   const bookMove=chooseBookMove(request.fen);
   if(bookMove){active=null;self.postMessage({id:request.id,move:bookMove,evaluation:null});return;}
   active=request;

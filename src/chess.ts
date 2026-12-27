@@ -5,6 +5,11 @@ export type Move = any;
 export type MoveQuality = 'brilliant' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type MoveEvaluation = { quality: MoveQuality; cpLoss: number; beforeCp: number; afterCp: number };
 
+const EASTER_EGG_MATE_LINE=['d4','f5','e4','fxe4','Nc3','Nf6','Bg5','Nc6','Bxf6','gxf6','Qh5#'];
+function isEasterEggMate(history:string[]){
+  return history.length===EASTER_EGG_MATE_LINE.length&&EASTER_EGG_MATE_LINE.every((move,i)=>history[i]===move);
+}
+
 export class ChessGame {
   game: any = null;
   selected: string | null = null;
@@ -23,6 +28,10 @@ export class ChessGame {
   private botRequestId=0;
   private activeBotRequestId=0;
   private pendingResetEval=false;
+  private gameNumber=0;
+  private saidBlunderThisGame=false;
+  private saidMistakeThisGame=false;
+  private pendingQualityMessage:MessageRef|null=null;
   private pendingSay:(message:MessageRef)=>void=()=>{};
   private botWorker=new Worker(new URL('./bot.worker.ts',import.meta.url),{type:'module'});
 
@@ -31,7 +40,11 @@ export class ChessGame {
       const {id,move,evaluation}=event.data;
       if(id!==this.activeBotRequestId||!this.game||this.game.turn()!=='b')return;
       this.activeBotRequestId=0;
-      if(evaluation){this.lastEvaluation=evaluation;this.onMoveEvaluation(evaluation);}
+      if(evaluation){
+        this.lastEvaluation=evaluation;
+        this.pendingQualityMessage=this.pickQualityMessage(evaluation);
+        this.onMoveEvaluation(evaluation);
+      }
       this.finishBotMove(move,this.pendingSay);
     };
     this.botWorker.onerror=()=>{
@@ -46,15 +59,23 @@ export class ChessGame {
   get finished() { return !!this.game && this.game.game_over(); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.lastEvaluation = null; this.pendingResetEval = true; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
+  private pickQualityMessage(evaluation:MoveEvaluation):MessageRef|null{
+    if(evaluation.quality==='brilliant')return{kind:'ui',key:'moveBrilliant'};
+    if(evaluation.quality==='blunder'&&!this.saidBlunderThisGame){this.saidBlunderThisGame=true;return{kind:'ui',key:'moveBlunder'};}
+    if(evaluation.quality==='mistake'&&!this.saidMistakeThisGame&&this.gameNumber%2===1){this.saidMistakeThisGame=true;return{kind:'ui',key:'moveMistake'};}
+    return null;
+  }
+
+  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.lastEvaluation = null; this.pendingResetEval = true; this.gameNumber++; this.saidBlunderThisGame = false; this.saidMistakeThisGame = false; this.pendingQualityMessage = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
   private respond(say: (message:MessageRef)=>void) {
     if(!this.game||this.game.turn()!=='b')return;
     this.pendingSay=say;
     this.activeBotRequestId=++this.botRequestId;
     const resetEval=this.pendingResetEval;this.pendingResetEval=false;
-    this.botWorker.postMessage({id:this.activeBotRequestId,fen:this.game.fen(),resetEval,budgetMs:900,maxDepth:6});
+    this.botWorker.postMessage({id:this.activeBotRequestId,fen:this.game.fen(),history:this.game.history(),resetEval,budgetMs:900,maxDepth:6});
   }
   private finishBotMove(move:Move,say:(message:MessageRef)=>void){
+    const qualityMessage=this.pendingQualityMessage;this.pendingQualityMessage=null;
     let chosen:Move=null;
     if(this.game&&this.game.turn()==='b'){
       try{if(move)chosen=this.game.move(move);}catch{}
@@ -66,7 +87,7 @@ export class ChessGame {
     this.animationLockUntil=performance.now()+this.animationDuration;
     if (this.game.in_checkmate()) say({kind:'ui',key:'checkmate'});
     else if (this.game.game_over()) say({kind:'ui',key:'draw'});
-    else say(this.dialoguePool.next());
+    else say(qualityMessage??this.dialoguePool.next());
   }
   click(event: MouseEvent, k: number, cx: number, top: number, now: number, say: (message:MessageRef)=>void) {
     if(now<this.animationLockUntil)return;
@@ -77,7 +98,11 @@ export class ChessGame {
     if(this.selected&&this.destinations.includes(square)){
       this.lastMove=this.game.move({from:this.selected,to:square,promotion:'q'});this.selected=null;this.destinations=[];this.onMove(this.lastMove);
       this.animationLockUntil=now+this.animationDuration;
-      if(this.game.game_over()){this.thinking=false;say({kind:'ui',key:this.game.in_checkmate()?'playerWon':'draw'});}else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
+      if(this.game.game_over()){
+        this.thinking=false;
+        if(this.game.in_checkmate()&&isEasterEggMate(this.game.history()))say({kind:'dialogue',id:'easter_egg_mate'});
+        else say({kind:'ui',key:this.game.in_checkmate()?'playerWon':'draw'});
+      }else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
       return;
     }
     const piece=this.game.get(square);this.selected=piece&&piece.color==='w'?square:null;

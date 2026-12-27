@@ -42,6 +42,10 @@ export const DIALOGUE_POOL:Dialogue[]=[
   {id:'competitive_programming_github',tier:'important',en:'You can find all the competitive programming I’ve done on my GitHub. I keep it all there.',es:'Puedes encontrar en mi GitHub toda la programación competitiva que he hecho. La guardo toda ahí.'},
   {id:'caos',tier:'important',en:'I’m a member of CAOS, the University of Seville’s algorithms club.',es:'Soy miembro del club de algoritmia de la Universidad de Sevilla, el CAOS.'},
   {id:'algebraic_structures',tier:'important',en:'Abstract algebra is my nightmare and my passion. Every mathematician has to suffer through it.',es:'Estructura algebraica es mi pesadilla y mi pasión. Todo matemático debe sufrirla.'},
+  {id:'hint_d4_e4',tier:'secondary',en:'Try d4 e4 and see what happens.',es:'Prueba con d4 e4 a ver qué pasa.'},
+  {id:'hint_nf3_bg5',tier:'secondary',en:'What if you play Nf3 Bg5 after that?',es:'¿Y si después juegas Cf3 Ag5?'},
+  {id:'hint_bxf6',tier:'secondary',en:'And what if you finish with bishop takes f6?',es:'¿Y si acabas con alfil por f6?'},
+  {id:'easter_egg_mate',tier:'easterEgg',en:'How embarrassing... Congrats, kid.',es:'Que vergüenza... Enhorabuena chaval.'},
 ];
 
 export function localizeMessage(message:MessageRef,language:Language=getLanguage()):string{
@@ -58,7 +62,8 @@ export class DialoguePool {
 
   next():MessageRef{
     if(this.openingIndex<OPENING_DIALOGUES.length){const dialogue=OPENING_DIALOGUES[this.openingIndex++];return{kind:'dialogue',id:dialogue.id};}
-    const candidates=DIALOGUE_POOL.filter(item=>item.id!==this.lastId),dialogue=this.weighted(candidates.length?candidates:DIALOGUE_POOL);
+    const pool=DIALOGUE_POOL.filter(item=>item.tier!=='easterEgg');
+    const candidates=pool.filter(item=>item.id!==this.lastId),dialogue=this.weighted(candidates.length?candidates:pool);
     this.lastId=dialogue.id;
     return{kind:'dialogue',id:dialogue.id};
   }
