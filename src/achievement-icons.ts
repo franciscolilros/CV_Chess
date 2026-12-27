@@ -180,6 +180,22 @@ const sprites:Record<AchievementId,string[]>={
     '...II.....C...',
     '..C......C.C..',
   ],
+  easterEggKidMate:[
+    '..............',
+    '..I...II...I..',
+    '.IYI.IYYI.IYI.',
+    '.IYYIYYYYIYYI.',
+    '.IYYCYYYYCYYI.',
+    '..IYYYYYYYYI..',
+    '..IRRRRRRRRI..',
+    '..IYYYYYYYYI..',
+    '...IYYYYYYI...',
+    '..IYYYYYYYYI..',
+    '..IIIIIIIIII..',
+    '....C....C....',
+    '...CCC..CCC...',
+    '....C....C....',
+  ],
 };
 
 const palette:Record<string,string>={

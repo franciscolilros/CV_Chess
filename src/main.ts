@@ -42,6 +42,7 @@ const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
 const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
 const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
 const cvLink=document.getElementById('cv-link') as HTMLAnchorElement;
+const resetCacheButton=document.getElementById('reset-cache-button') as HTMLButtonElement;
 let openDetailKey:'achievements'|'messageBook'|null=null;
 let lastBookBubble:HTMLButtonElement|null=null;
 const EMAIL='franciscolilros@gmail.com';
@@ -51,7 +52,7 @@ const CV_URL='/Curriculum%20Vitae.pdf';
 const achievementTitles:Record<AchievementId,TextKey>={
   win:'achievementWin',loss:'achievementLoss',draw:'achievementDraw',messages:'achievementMessages',
   messages20:'achievementMessages20',messages40:'achievementMessages40',
-  groupEssentials:'achievementGroupEssentials',groupImportant:'achievementGroupImportant',groupMedium:'achievementGroupMedium',groupSecondary:'achievementGroupSecondary',groupEasterEgg:'achievementGroupEasterEgg',
+  groupEssentials:'achievementGroupEssentials',groupImportant:'achievementGroupImportant',groupMedium:'achievementGroupMedium',groupSecondary:'achievementGroupSecondary',groupEasterEgg:'achievementGroupEasterEgg',easterEggKidMate:'achievementEasterEggKidMate',
 };
 function playUIClick(){audio.activate();audio.uiClick();}
 emailLink.href=contactLink.href=`mailto:${EMAIL}`;
@@ -78,6 +79,7 @@ function refreshLanguage(){
   audioButton.setAttribute('aria-label',audioLabel);audioButton.title=audioLabel;
   contactLink.textContent=t('contact');hireLink.textContent=t('hire');githubLink.textContent=t('github');
   cvLink.textContent=t('notIntoChess');cvLink.setAttribute('aria-label',`${t('notIntoChess')} — ${t('notIntoChessTitle')}`);cvLink.title=t('notIntoChessTitle');
+  resetCacheButton.textContent=t('resetCache');
   languageIcon.src=`/flags/${t('language')}.svg`;languageButton.setAttribute('aria-label',t('switchLanguage'));languageButton.title=t('switchLanguage');
   (document.getElementById('otra-partida') as HTMLButtonElement).textContent=t('anotherGame');
   emailLink.textContent=t('contactEnd');
@@ -121,6 +123,7 @@ function renderMenuDetail(){
       ['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc'],
       ['groupEssentials','achievementGroupEssentials','achievementGroupEssentialsDesc'],['groupImportant','achievementGroupImportant','achievementGroupImportantDesc'],['groupMedium','achievementGroupMedium','achievementGroupMediumDesc'],['groupSecondary','achievementGroupSecondary','achievementGroupSecondaryDesc'],['groupEasterEgg','achievementGroupEasterEgg','achievementGroupEasterEggDesc'],
       ['messages20','achievementMessages20','achievementMessages20Desc'],['messages40','achievementMessages40','achievementMessages40Desc'],['messages','achievementMessages','achievementMessagesDesc'],
+      ['easterEggKidMate','achievementEasterEggKidMate','achievementEasterEggKidMateDesc'],
     ];
     const fragment=document.createDocumentFragment();
     for(const[id,title,description]of items){
@@ -188,6 +191,7 @@ chess.onMove=move=>{
   if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();
   if(chess.finished){audio.finish();const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';unlockAchievement(id);}
 };
+chess.onEasterEgg=()=>unlockAchievement('easterEggKidMate');
 function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
 function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
@@ -236,6 +240,7 @@ menuToggle.onclick=()=>{playUIClick();const open=menuPanel.hidden;menuPanel.hidd
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();if(!muted)audio.uiClick();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
 languageButton.onclick=()=>{playUIClick();toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);};
 for(const link of[contactLink,hireLink,githubLink,cvLink])link.onclick=()=>{playUIClick();closeMenu(false);};
+resetCacheButton.onclick=()=>{playUIClick();try{localStorage.clear();}catch{}location.reload();};
 emailLink.onclick=()=>playUIClick();
 bubble.onclick=()=>setHistoryOpen(historyPanel.hidden);
 bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHistoryOpen(historyPanel.hidden);}};

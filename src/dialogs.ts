@@ -45,6 +45,13 @@ export const DIALOGUE_POOL:Dialogue[]=[
   {id:'hint_d4_e4',tier:'secondary',en:'Try d4 e4 and see what happens.',es:'Prueba con d4 e4 a ver qué pasa.'},
   {id:'hint_nf3_bg5',tier:'secondary',en:'What if you play Nf3 Bg5 after that?',es:'¿Y si después juegas Cf3 Ag5?'},
   {id:'hint_bxf6',tier:'secondary',en:'And what if you finish with bishop takes f6?',es:'¿Y si acabas con alfil por f6?'},
+  {id:'music_ten_minutes',tier:'medium',en:'Did you know I made this music in under 10 minutes? Do you like it?',es:'¿Sabéis que esta música la diseñé en menos de 10 minutos? ¿Te gusta?'},
+  {id:'vibe_coding_future',tier:'medium',en:'Vibe coding isn’t a problem, it’s the future.',es:'Vibecodear no es un problema, es el futuro.'},
+  {id:'miss_renato',tier:'secondary',en:'Renato, I miss you.',es:'Renato, te echo de menos.'},
+  {id:'love_topology',tier:'secondary',en:'I love topology, I’ll never forget it.',es:'Me encanta la topología, nunca la olvidaré.'},
+  {id:'jane_street_first',tier:'secondary',en:'I’ve already solved my first Jane Street puzzle—check my GitHub to see how many more I’ve done.',es:'Ya he resuelto mi primer puzzle de Jane Street, puedes ver en mi GitHub cuántos más llevo.'},
+  {id:'python_cpp',tier:'secondary',en:'I love Python, but the world forces me to learn C++.',es:'Me encanta Python, pero el mundo me fuerza a aprender C++.'},
+  {id:'goal_quant',tier:'secondary',en:'My current goal is to become a Quant. Are you into probability too?',es:'Actualmente tengo como objetivo ser Quant. ¿A ti también te interesa la probabilidad?'},
   {id:'easter_egg_mate',tier:'easterEgg',en:'How embarrassing... Congrats, kid.',es:'Que vergüenza... Enhorabuena chaval.'},
 ];
 

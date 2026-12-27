@@ -49,6 +49,7 @@ body.history-open #globo{visibility:hidden}
 .history-message{align-self:flex-end;max-width:92%;box-sizing:border-box;margin:0;padding:8px 11px;background:var(--cream);color:var(--text);border:3px solid var(--burgundy);box-shadow:2px 2px 0 var(--shadow);font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 #menu-detail{min-height:150px;height:min(260px,48vh)}
 #menu-detail.book-open{width:min(980px,calc(100vw - 32px));height:min(82vh,760px);max-height:82vh}
+#reset-cache-button{font-size:12px;opacity:.75;border-style:dashed}
 #menu-detail.achievements-open{width:min(880px,calc(100vw - 32px));height:min(76vh,620px);max-height:76vh}
 #menu-detail-content{display:flex;flex:1;min-height:0;gap:8px;padding-top:10px;overflow:auto}
 #menu-detail-content.achievements-content{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;align-content:start;gap:10px;padding:12px 4px 4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--burgundy) var(--background)}

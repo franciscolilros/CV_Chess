@@ -23,6 +23,7 @@ export class ChessGame {
   onSelect:()=>void = () => {};
   onMove:(move:Move)=>void = () => {};
   onMoveEvaluation:(evaluation:MoveEvaluation)=>void = () => {};
+  onEasterEgg:()=>void = () => {};
   private animationLockUntil = 0;
   private dialoguePool=new DialoguePool();
   private botRequestId=0;
@@ -100,7 +101,11 @@ export class ChessGame {
       this.animationLockUntil=now+this.animationDuration;
       if(this.game.game_over()){
         this.thinking=false;
-        if(this.game.in_checkmate()&&isEasterEggMate(this.game.history()))say({kind:'dialogue',id:'easter_egg_mate'});
+        if(this.game.in_checkmate()&&isEasterEggMate(this.game.history())){
+          this.onEasterEgg();
+          say({kind:'dialogue',id:'easter_egg_mate'});
+          window.setTimeout(()=>say({kind:'ui',key:'easterEggMateStory'}),3200);
+        }
         else say({kind:'ui',key:this.game.in_checkmate()?'playerWon':'draw'});
       }else{this.thinking=true;window.setTimeout(()=>this.respond(say),500);}
       return;
