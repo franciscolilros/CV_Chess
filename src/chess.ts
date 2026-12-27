@@ -79,6 +79,11 @@ export class ChessGame {
     return{result,totalMoves:Math.ceil(history.length/2),history,counts:{...this.moveCounts}};
   }
 
+  loadSampleSummary():GameSummary{
+    const sample=['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4','exd4','cxd4','Bb4+','Nc3','Nxe4','O-O','Bxc3','d5','Bf6','Re1','Ne7','Rxe4','d6','Bg5','Bxg5','Nxg5','O-O','Qh5','h6','Rae1'];
+    return{result:'win',totalMoves:Math.ceil(sample.length/2),history:sample,counts:{brilliant:2,good:8,inaccuracy:2,mistake:1,blunder:0}};
+  }
+
   start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.lastEvaluation = null; this.pendingResetEval = true; this.gameNumber++; this.saidBlunderThisGame = false; this.saidMistakeThisGame = false; this.moveCounts = emptyCounts(); this.pendingQualityMessage = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
   private respond(say: (message:MessageRef)=>void) {
     if(!this.game||this.game.turn()!=='b')return;

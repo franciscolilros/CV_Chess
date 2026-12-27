@@ -40,7 +40,10 @@ const gameSummary=document.getElementById('game-summary') as HTMLElement;
 const gameSummaryTitle=document.getElementById('game-summary-title') as HTMLHeadingElement;
 const gameSummaryContent=document.getElementById('game-summary-content') as HTMLDivElement;
 const gameSummaryClose=document.getElementById('game-summary-close') as HTMLButtonElement;
+const summaryAnotherGame=document.getElementById('summary-another-game') as HTMLButtonElement;
+const summaryContact=document.getElementById('summary-contact') as HTMLAnchorElement;
 const summaryButton=document.getElementById('ver-resumen') as HTMLButtonElement;
+const testSummaryButton=document.getElementById('test-summary-button') as HTMLButtonElement;
 const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
 const languageIcon=document.getElementById('language-icon') as HTMLImageElement;
 const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
@@ -61,7 +64,7 @@ const achievementTitles:Record<AchievementId,TextKey>={
   groupEssentials:'achievementGroupEssentials',groupImportant:'achievementGroupImportant',groupMedium:'achievementGroupMedium',groupSecondary:'achievementGroupSecondary',groupEasterEgg:'achievementGroupEasterEgg',easterEggKidMate:'achievementEasterEggKidMate',
 };
 function playUIClick(){audio.activate();audio.uiClick();}
-emailLink.href=contactLink.href=`mailto:${EMAIL}`;
+emailLink.href=contactLink.href=summaryContact.href=`mailto:${EMAIL}`;
 hireLink.href=LINKEDIN_URL;
 githubLink.href=GITHUB_URL;
 cvLink.href=CV_URL;
@@ -86,9 +89,12 @@ function refreshLanguage(){
   contactLink.textContent=t('contact');hireLink.textContent=t('hire');githubLink.textContent=t('github');
   cvLink.textContent=t('notIntoChess');cvLink.setAttribute('aria-label',`${t('notIntoChess')} — ${t('notIntoChessTitle')}`);cvLink.title=t('notIntoChessTitle');
   resetCacheButton.textContent=t('resetCache');
+  testSummaryButton.textContent=t('testSummary');
   languageIcon.src=`/flags/${t('language')}.svg`;languageButton.setAttribute('aria-label',t('switchLanguage'));languageButton.title=t('switchLanguage');
   (document.getElementById('otra-partida') as HTMLButtonElement).textContent=t('anotherGame');
   summaryButton.textContent=t('viewSummary');
+  summaryAnotherGame.textContent=t('anotherGame');
+  summaryContact.textContent=t('contactEnd');
   gameSummaryTitle.textContent=t('summaryTitle');
   gameSummaryClose.textContent='×';gameSummaryClose.setAttribute('aria-label',t('close'));gameSummaryClose.title=t('close');
   if(!gameSummary.hidden)renderGameSummary();
@@ -193,8 +199,8 @@ function showNextAchievement(){
   window.setTimeout(()=>{achievementToast.hidden=true;showNextAchievement();},2800);
 }
 function unlockAchievement(id:AchievementId){if(achievements.unlock(id)){audio.activate();audio.achievement();notifyAchievement(id);if(openDetailKey==='achievements')renderMenuDetail();}}
-function renderGameSummary(){
-  const summary=chess.getSummary();
+function renderGameSummary(override?:ReturnType<typeof chess.getSummary>){
+  const summary=override??chess.getSummary();
   gameSummaryContent.replaceChildren();
   if(!summary)return;
   const resultMap={win:'summaryResultWin',loss:'summaryResultLoss',draw:'summaryResultDraw'} as const;
@@ -229,7 +235,7 @@ function renderGameSummary(){
 }
 let summaryTimer=0;
 let easterEggFinished=false;
-function openGameSummary(withSound=true){if(withSound)playUIClick();renderGameSummary();gameSummary.hidden=false;if(withSound)gameSummaryClose.focus();}
+function openGameSummary(withSound=true,override?:ReturnType<typeof chess.getSummary>){if(withSound)playUIClick();renderGameSummary(override);gameSummary.hidden=false;if(withSound)gameSummaryClose.focus();}
 function closeGameSummary(restoreFocus=true){if(gameSummary.hidden)return;playUIClick();gameSummary.hidden=true;if(restoreFocus)summaryButton.focus();}
 function openBookMessage(trigger:HTMLButtonElement,text:string){
   playUIClick();lastBookBubble=trigger;bookMessageTitle.textContent=t('messageBook');bookMessageText.textContent=text;
@@ -251,7 +257,7 @@ chess.onMove=move=>{
     const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';
     unlockAchievement(id);
     window.clearTimeout(summaryTimer);
-    summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},easterEggFinished?5200:1600);
+    summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},easterEggFinished?5200:900);
   }
 };
 chess.onEasterEgg=()=>{easterEggFinished=true;unlockAchievement('easterEggKidMate');window.clearTimeout(summaryTimer);summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},5200);};
@@ -281,25 +287,27 @@ canvas.addEventListener('pointermove',event=>{
   if(!candidate.active&&Math.hypot(point.clientX-candidate.startX,point.clientY-candidate.startY)>=dragThreshold){
     boardInteraction(candidate.down,now,boardSay);
     if(chess.selected!==candidate.from){dragCandidate=null;return;}
-    const scale=getScale(),pieceX=scale.cx-48+(candidate.from.charCodeAt(0)-97)*12+2,pieceY=scale.top+Math.round(Math.sin(now/800)*2)+42+(8-Number(candidate.from[1]))*12+2;
-    candidate.active=true;suppressBoardClick=true;candidate.offsetX=Math.max(0,Math.min(10,candidate.startX/k-pieceX));candidate.offsetY=Math.max(0,Math.min(10,candidate.startY/k-pieceY));canvas.setPointerCapture(event.pointerId);
+    candidate.active=true;suppressBoardClick=true;candidate.offsetX=4;candidate.offsetY=4;canvas.style.cursor='grabbing';canvas.setPointerCapture(event.pointerId);
   }
   if(candidate.active){setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:point.clientX/k,y:point.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now});event.preventDefault();}
 });
 canvas.addEventListener('pointerup',event=>{
   const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;
-  dragCandidate=null;if(!candidate.active)return;
+  dragCandidate=null;canvas.style.cursor='';if(!candidate.active)return;
   const now=performance.now(),target=squareAt(event.clientX,event.clientY,now),valid=!!target&&chess.destinations.includes(target),{k}=getScale();
   if(valid){const previous=chess.lastMove;boardInteraction(event,now,boardSay);if(chess.lastMove!==previous)setDropOrigin(event.clientX/k-candidate.offsetX!,event.clientY/k-candidate.offsetY!);setDragVisual(null);}
   else setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now,releasedAt:now});
   suppressBoardClick=true;window.setTimeout(()=>{suppressBoardClick=false;},0);
   if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
 });
-canvas.addEventListener('pointercancel',event=>{const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;dragCandidate=null;if(candidate.active){const{k}=getScale(),now=performance.now();setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now,releasedAt:now});suppressBoardClick=true;}});
+canvas.addEventListener('pointercancel',event=>{const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;dragCandidate=null;canvas.style.cursor='';if(candidate.active){const{k}=getScale(),now=performance.now();setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now,releasedAt:now});suppressBoardClick=true;}});
 canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}boardInteraction(event,performance.now(),message=>dialogs.say(message));};
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
 summaryButton.onclick=()=>openGameSummary();
+summaryAnotherGame.onclick=()=>sit();
+summaryContact.onclick=()=>playUIClick();
 gameSummaryClose.onclick=()=>closeGameSummary();
+testSummaryButton.onclick=()=>{closeMenu(false);openGameSummary(true,chess.loadSampleSummary());};
 const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playUIClick();menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
 menuToggle.onclick=()=>{playUIClick();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();if(!muted)audio.uiClick();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
