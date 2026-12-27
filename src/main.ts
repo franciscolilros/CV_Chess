@@ -227,7 +227,9 @@ function renderGameSummary(){
   }
   gameSummaryContent.append(meta,grid,movesTitle,movesList);
 }
-function openGameSummary(){playUIClick();renderGameSummary();gameSummary.hidden=false;gameSummaryClose.focus();}
+let summaryTimer=0;
+let easterEggFinished=false;
+function openGameSummary(withSound=true){if(withSound)playUIClick();renderGameSummary();gameSummary.hidden=false;if(withSound)gameSummaryClose.focus();}
 function closeGameSummary(restoreFocus=true){if(gameSummary.hidden)return;playUIClick();gameSummary.hidden=true;if(restoreFocus)summaryButton.focus();}
 function openBookMessage(trigger:HTMLButtonElement,text:string){
   playUIClick();lastBookBubble=trigger;bookMessageTitle.textContent=t('messageBook');bookMessageText.textContent=text;
@@ -244,11 +246,17 @@ chess.onSelect=()=>{audio.select();boardSoundHandled=true;};
 chess.onMove=move=>{
   boardSoundHandled=true;
   if(move.captured)audio.capture();else audio.move();if(chess.game?.in_check())audio.check();
-  if(chess.finished){audio.finish();const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';unlockAchievement(id);}
+  if(chess.finished){
+    audio.finish();
+    const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';
+    unlockAchievement(id);
+    window.clearTimeout(summaryTimer);
+    summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},easterEggFinished?5200:1600);
+  }
 };
-chess.onEasterEgg=()=>unlockAchievement('easterEggKidMate');
-function sit(){audio.activate();audio.sit();gameSummary.hidden=true;box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
-function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
+chess.onEasterEgg=()=>{easterEggFinished=true;unlockAchievement('easterEggKidMate');window.clearTimeout(summaryTimer);summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},5200);};
+function sit(){audio.activate();audio.sit();window.clearTimeout(summaryTimer);easterEggFinished=false;gameSummary.hidden=true;box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
+function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&endActions.hidden)endActions.hidden=false;}
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
 let dragCandidate:{pointerId:number;from:string;piece:any;down:PointerEvent;startX:number;startY:number;active:boolean;offsetX?:number;offsetY?:number}|null=null,suppressBoardClick=false;
 const squareAt=(clientX:number,clientY:number,now:number)=>{const{k,cx,top}=getScale(),i=Math.floor(clientX/k)-(cx-48),j=Math.floor(clientY/k)-(top+Math.round(Math.sin(now/800)*2)+42);return i<0||j<0||i>=96||j>=96?null:'abcdefgh'[i/12|0]+(8-(j/12|0));};
@@ -290,7 +298,7 @@ canvas.addEventListener('pointerup',event=>{
 canvas.addEventListener('pointercancel',event=>{const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;dragCandidate=null;if(candidate.active){const{k}=getScale(),now=performance.now();setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now,releasedAt:now});suppressBoardClick=true;}});
 canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}boardInteraction(event,performance.now(),message=>dialogs.say(message));};
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
-summaryButton.onclick=openGameSummary;
+summaryButton.onclick=()=>openGameSummary();
 gameSummaryClose.onclick=()=>closeGameSummary();
 const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playUIClick();menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
 menuToggle.onclick=()=>{playUIClick();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
