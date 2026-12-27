@@ -48,7 +48,7 @@ function movingSprite(type:string,color:string){
   movingSprites.set(key,sprite);return sprite;
 }
 function squarePosition(square:string,x:number,y:number){return{x:x+(square.charCodeAt(0)-97)*12+1,y:y+(8-Number(square[1]))*12+1};}
-function drawMoving(type:string,color:string,x:number,y:number,width:number,height:number){g.imageSmoothingEnabled=false;g.drawImage(movingSprite(type,color),Math.round(x),Math.round(y),width,height);}
+function drawMoving(type:string,color:string,x:number,y:number,width:number,height:number,smooth=false){g.imageSmoothingEnabled=false;g.drawImage(movingSprite(type,color),smooth?x:Math.round(x),smooth?y:Math.round(y),width,height);}
 function motionProgress(time:number){return moveAnimation?Math.max(0,Math.min(1,(time-moveAnimation.started)/moveAnimation.duration)):1;}
 function eased(value:number){return value*value*(3-2*value);}
 function drawMovePiece(type:string,color:string,from:string,to:string,progress:number,arc:number){
@@ -134,8 +134,8 @@ function drawBoard(y:number,time:number,chess:ChessGame,dialogs:Dialogs){
   if(dragVisual){
     const from=squarePosition(dragVisual.from,x,y0),elapsed=dragVisual.releasedAt?time-dragVisual.releasedAt:0;
     if(dragVisual.releasedAt&&elapsed>=80)dragVisual=null;
-    else if(dragVisual.releasedAt){const t=quiet?1:eased(Math.max(0,Math.min(1,elapsed/80))),start={x:dragVisual.x-dragVisual.offsetX,y:dragVisual.y-dragVisual.offsetY};rect(colors.shadow,from.x+1,from.y+9,8,2);drawMoving(dragVisual.piece,dragVisual.color,start.x+(from.x-start.x)*t,start.y+(from.y-start.y)*t,10,10);}
-    else {const lift=quiet?0:1,pieceX=dragVisual.x-dragVisual.offsetX,pieceY=dragVisual.y-dragVisual.offsetY-lift;g.globalAlpha=.18;rect(colors.shadow,from.x+1,from.y+9,8,2);g.globalAlpha=.42;rect(colors.shadow,pieceX+1,pieceY+10,8,2);g.globalAlpha=1;drawMoving(dragVisual.piece,dragVisual.color,pieceX,pieceY,11,9);}
+    else if(dragVisual.releasedAt){const t=quiet?1:eased(Math.max(0,Math.min(1,elapsed/80))),start={x:dragVisual.x-dragVisual.offsetX,y:dragVisual.y-dragVisual.offsetY};rect(colors.shadow,from.x+1,from.y+9,8,2);drawMoving(dragVisual.piece,dragVisual.color,start.x+(from.x-start.x)*t,start.y+(from.y-start.y)*t,10,10,true);}
+    else {const pieceX=dragVisual.x-dragVisual.offsetX,pieceY=dragVisual.y-dragVisual.offsetY;g.globalAlpha=.18;rect(colors.shadow,from.x+1,from.y+9,8,2);g.globalAlpha=.42;rect(colors.shadow,pieceX+1,pieceY+10,8,2);g.globalAlpha=1;drawMoving(dragVisual.piece,dragVisual.color,pieceX,pieceY,10,10,true);}
   }
   for(const square of state.destinations){const i=square.charCodeAt(0)-97,j=8-Number(square[1]);rect(colors.shadow,x+i*12+4,y0+j*12+4,4,4);rect(colors.yellow,x+i*12+5,y0+j*12+5,2,2);}
 }

@@ -199,6 +199,11 @@ function showNextAchievement(){
   window.setTimeout(()=>{achievementToast.hidden=true;showNextAchievement();},2800);
 }
 function unlockAchievement(id:AchievementId){if(achievements.unlock(id)){audio.activate();audio.achievement();notifyAchievement(id);if(openDetailKey==='achievements')renderMenuDetail();}}
+function formatMoves(history:string[]){
+  const pairs:string[]=[];
+  for(let i=0;i<history.length;i+=2)pairs.push(`${Math.floor(i/2)+1}. ${history[i]}${history[i+1]?` ${history[i+1]}`:''}`);
+  return pairs.join(' ');
+}
 function renderGameSummary(override?:ReturnType<typeof chess.getSummary>){
   const summary=override??chess.getSummary();
   gameSummaryContent.replaceChildren();
@@ -208,30 +213,18 @@ function renderGameSummary(override?:ReturnType<typeof chess.getSummary>){
   const resultBadge=document.createElement('span');resultBadge.className=`summary-result summary-result-${summary.result}`;resultBadge.textContent=t(resultMap[summary.result]);
   const movesBadge=document.createElement('span');movesBadge.className='summary-moves-count';movesBadge.textContent=`${summary.totalMoves} ${t('summaryMoves')}`;
   meta.append(resultBadge,movesBadge);
-  const grid=document.createElement('div');grid.className='summary-quality-grid';
-  const qualities:[keyof typeof summary.counts,TextKey,string][]=[
-    ['brilliant','qualityBrilliant','brilliant'],
-    ['good','qualityGood','good'],
-    ['inaccuracy','qualityInaccuracy','inaccuracy'],
-    ['mistake','qualityMistake','mistake'],
-    ['blunder','qualityBlunder','blunder'],
-  ];
-  for(const[key,label,cls]of qualities){
-    const cell=document.createElement('div');cell.className=`summary-quality-item quality-${cls}`;
-    const num=document.createElement('strong');num.textContent=String(summary.counts[key]);
-    const name=document.createElement('span');name.textContent=t(label);
-    cell.append(num,name);grid.append(cell);
-  }
-  const movesTitle=document.createElement('h3');movesTitle.className='summary-list-title';movesTitle.textContent=t('summaryMoveList');
-  const movesList=document.createElement('ol');movesList.className='summary-moves-list';
-  for(let i=0;i<summary.history.length;i+=2){
-    const row=document.createElement('li');
-    const num=document.createElement('span');num.className='move-num';num.textContent=`${Math.floor(i/2)+1}.`;
-    const white=document.createElement('span');white.className='move-san';white.textContent=summary.history[i]??'';
-    const black=document.createElement('span');black.className='move-san';black.textContent=summary.history[i+1]??'';
-    row.append(num,white,black);movesList.append(row);
-  }
-  gameSummaryContent.append(meta,grid,movesTitle,movesList);
+  const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='summary-copy-button';copyButton.textContent=t('summaryCopyMoves');
+  copyButton.onclick=async()=>{
+    playUIClick();
+    const text=formatMoves(summary.history);
+    try{await navigator.clipboard.writeText(text);}catch{
+      const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';
+      document.body.append(area);area.select();document.execCommand('copy');area.remove();
+    }
+    copyButton.textContent=t('summaryCopied');
+    window.setTimeout(()=>{if(copyButton.isConnected)copyButton.textContent=t('summaryCopyMoves');},2000);
+  };
+  gameSummaryContent.append(meta,copyButton);
 }
 let summaryTimer=0;
 let easterEggFinished=false;
@@ -287,7 +280,7 @@ canvas.addEventListener('pointermove',event=>{
   if(!candidate.active&&Math.hypot(point.clientX-candidate.startX,point.clientY-candidate.startY)>=dragThreshold){
     boardInteraction(candidate.down,now,boardSay);
     if(chess.selected!==candidate.from){dragCandidate=null;return;}
-    candidate.active=true;suppressBoardClick=true;candidate.offsetX=4;candidate.offsetY=4;canvas.style.cursor='grabbing';canvas.setPointerCapture(event.pointerId);
+    candidate.active=true;suppressBoardClick=true;candidate.offsetX=5;candidate.offsetY=5;canvas.style.cursor='grabbing';canvas.setPointerCapture(event.pointerId);
   }
   if(candidate.active){setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:point.clientX/k,y:point.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now});event.preventDefault();}
 });
