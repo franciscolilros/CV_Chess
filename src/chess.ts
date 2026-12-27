@@ -2,6 +2,8 @@ import { Chess } from 'chess.js';
 import { DialoguePool, type MessageRef } from './dialogs';
 
 export type Move = any;
+export type MoveQuality = 'brilliant' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+export type MoveEvaluation = { quality: MoveQuality; cpLoss: number; beforeCp: number; afterCp: number };
 
 export class ChessGame {
   game: any = null;
@@ -12,20 +14,24 @@ export class ChessGame {
   animationDuration = 250;
   thinking = false;
   reactionUntil = 0;
+  lastEvaluation: MoveEvaluation | null = null;
   onSelect:()=>void = () => {};
   onMove:(move:Move)=>void = () => {};
+  onMoveEvaluation:(evaluation:MoveEvaluation)=>void = () => {};
   private animationLockUntil = 0;
   private dialoguePool=new DialoguePool();
   private botRequestId=0;
   private activeBotRequestId=0;
+  private pendingResetEval=false;
   private pendingSay:(message:MessageRef)=>void=()=>{};
   private botWorker=new Worker(new URL('./bot.worker.ts',import.meta.url),{type:'module'});
 
   constructor(){
     this.botWorker.onmessage=event=>{
-      const {id,move}=event.data;
+      const {id,move,evaluation}=event.data;
       if(id!==this.activeBotRequestId||!this.game||this.game.turn()!=='b')return;
       this.activeBotRequestId=0;
+      if(evaluation){this.lastEvaluation=evaluation;this.onMoveEvaluation(evaluation);}
       this.finishBotMove(move,this.pendingSay);
     };
     this.botWorker.onerror=()=>{
@@ -40,12 +46,13 @@ export class ChessGame {
   get finished() { return !!this.game && this.game.game_over(); }
   get view() { return { game:this.game, selected:this.selected, destinations:this.destinations, lastMove:this.lastMove, since:this.since, thinking:this.thinking, reactionUntil:this.reactionUntil }; }
 
-  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
+  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.lastEvaluation = null; this.pendingResetEval = true; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
   private respond(say: (message:MessageRef)=>void) {
     if(!this.game||this.game.turn()!=='b')return;
     this.pendingSay=say;
     this.activeBotRequestId=++this.botRequestId;
-    this.botWorker.postMessage({id:this.activeBotRequestId,fen:this.game.fen(),budgetMs:900,maxDepth:6});
+    const resetEval=this.pendingResetEval;this.pendingResetEval=false;
+    this.botWorker.postMessage({id:this.activeBotRequestId,fen:this.game.fen(),resetEval,budgetMs:900,maxDepth:6});
   }
   private finishBotMove(move:Move,say:(message:MessageRef)=>void){
     let chosen:Move=null;

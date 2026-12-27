@@ -1,6 +1,8 @@
 import openingBook from './opening-book.json';
 
-type Request={id:number;fen:string};
+type MoveQuality='brilliant'|'good'|'inaccuracy'|'mistake'|'blunder';
+type MoveEvaluation={quality:MoveQuality;cpLoss:number;beforeCp:number;afterCp:number};
+type Request={id:number;fen:string;prevFen?:string;resetEval?:boolean};
 type BookChoice={uci:string;count:number};
 type Book=Record<string,BookChoice[]>;
 
@@ -8,6 +10,8 @@ const book=openingBook as Book;
 const engine=new Worker('/engine/stockfish-19-lite-single.js');
 let ready=false;
 let active:Request|null=null;
+let lastWhiteCp=25;
+let latestScoreCp:number|null=null;
 
 function fromUci(uci:string){
   return{from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})};
@@ -22,8 +26,27 @@ function chooseBookMove(fen:string){
   return fromUci(choices[choices.length-1].uci);
 }
 
+function parseScoreCp(line:string):number|null{
+  const mate=line.match(/\bscore mate (-?\d+)/);
+  if(mate){const n=Number(mate[1]);return n===0?0:Math.sign(n)*(10000-Math.min(Math.abs(n),90)*100);}
+  const cp=line.match(/\bscore cp (-?\d+)/);
+  return cp?Number(cp[1]):null;
+}
+
+function classifyMove(beforeCp:number,afterCp:number):MoveEvaluation{
+  const cpLoss=Math.round(beforeCp-afterCp);
+  let quality:MoveQuality;
+  if(cpLoss<=-120&&beforeCp<500)quality='brilliant';
+  else if(cpLoss<=45)quality='good';
+  else if(cpLoss<=110)quality='inaccuracy';
+  else if(cpLoss<=240)quality='mistake';
+  else quality='blunder';
+  return{quality,cpLoss,beforeCp:Math.round(beforeCp),afterCp:Math.round(afterCp)};
+}
+
 function search(request:Request){
   if(!ready)return;
+  latestScoreCp=null;
   engine.postMessage(`position fen ${request.fen}`);
   engine.postMessage('go movetime 900');
 }
@@ -37,17 +60,29 @@ engine.onmessage=(event:MessageEvent<string>)=>{
   }else if(line==='readyok'){
     ready=true;
     if(active)search(active);
+  }else if(line.startsWith('info ')&&active){
+    const score=parseScoreCp(line);
+    if(score!==null)latestScoreCp=score;
   }else if(line.startsWith('bestmove ')&&active){
     const request=active;active=null;
     const uci=line.split(/\s+/)[1];
-    self.postMessage({id:request.id,move:uci&&uci!=='(none)'?fromUci(uci):null});
+    let evaluation:MoveEvaluation|null=null;
+    if(latestScoreCp!==null){
+      // Stockfish reports from side-to-move (Black here), so negate for White's perspective.
+      const afterWhiteCp=-latestScoreCp;
+      evaluation=classifyMove(lastWhiteCp,afterWhiteCp);
+      lastWhiteCp=afterWhiteCp;
+    }
+    self.postMessage({id:request.id,move:uci&&uci!=='(none)'?fromUci(uci):null,evaluation});
   }
 };
 
 engine.postMessage('uci');
 self.onmessage=(event:MessageEvent<Request>)=>{
-  const request=event.data,bookMove=chooseBookMove(request.fen);
-  if(bookMove){active=null;self.postMessage({id:request.id,move:bookMove});return;}
+  const request=event.data;
+  if(request.resetEval)lastWhiteCp=25;
+  const bookMove=chooseBookMove(request.fen);
+  if(bookMove){active=null;self.postMessage({id:request.id,move:bookMove,evaluation:null});return;}
   active=request;
   search(request);
 };
