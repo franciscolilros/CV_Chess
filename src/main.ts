@@ -250,7 +250,7 @@ chess.onMove=move=>{
     const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';
     unlockAchievement(id);
     window.clearTimeout(summaryTimer);
-    summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},easterEggFinished?5200:900);
+    summaryTimer=window.setTimeout(()=>{if(chess.finished&&!easterEggFinished)openGameSummary(false);},50);
   }
 };
 chess.onEasterEgg=()=>{easterEggFinished=true;unlockAchievement('easterEggKidMate');window.clearTimeout(summaryTimer);summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},5200);};
