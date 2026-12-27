@@ -9,6 +9,8 @@ export class Achievements {
   constructor(){this.unlockedIds=this.read();}
 
   has(id:AchievementId){return this.unlockedIds.has(id);}
+  get count(){return this.unlockedIds.size;}
+  get total(){return ACHIEVEMENT_IDS.length;}
 
   unlock(id:AchievementId){
     if(this.unlockedIds.has(id))return false;

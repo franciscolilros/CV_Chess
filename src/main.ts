@@ -41,11 +41,13 @@ const languageIcon=document.getElementById('language-icon') as HTMLImageElement;
 const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
 const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
 const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
+const cvLink=document.getElementById('cv-link') as HTMLAnchorElement;
 let openDetailKey:'achievements'|'messageBook'|null=null;
 let lastBookBubble:HTMLButtonElement|null=null;
 const EMAIL='franciscolilros@gmail.com';
 const LINKEDIN_URL='https://www.linkedin.com/in/franciscolillo/';
 const GITHUB_URL='https://github.com/franciscolilros';
+const CV_URL='/CV_Francisco_Lillo_Rosales_Formal_v4.pdf';
 const achievementTitles:Record<AchievementId,TextKey>={
   win:'achievementWin',loss:'achievementLoss',draw:'achievementDraw',messages:'achievementMessages',
   messages20:'achievementMessages20',messages40:'achievementMessages40',
@@ -55,6 +57,7 @@ function playUIClick(){audio.activate();audio.uiClick();}
 emailLink.href=contactLink.href=`mailto:${EMAIL}`;
 hireLink.href=LINKEDIN_URL;
 githubLink.href=GITHUB_URL;
+cvLink.href=CV_URL;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 chess.animationDuration=reducedMotion?0:250;
 function refreshLanguage(){
@@ -68,12 +71,13 @@ function refreshLanguage(){
   messageBookButton.setAttribute('aria-label',t('messageBook'));messageBookButton.title=t('messageBook');
   menuDetailClose.textContent='×';menuDetailClose.setAttribute('aria-label',t('close'));menuDetailClose.title=t('close');
   bookMessageClose.textContent='×';bookMessageClose.setAttribute('aria-label',t('close'));bookMessageClose.title=t('close');
-  if(openDetailKey){menuDetailTitle.textContent=t(openDetailKey);renderMenuDetail();}
+  if(openDetailKey)updateMenuDetailTitle();
   endActions.setAttribute('aria-label',t('endMenu'));
   menuToggle.setAttribute('aria-label',menuPanel.hidden?t('menuOpen'):t('menuClose'));
   const audioLabel=audio.isMuted?t('enableAudio'):t('muteAudio');
   audioButton.setAttribute('aria-label',audioLabel);audioButton.title=audioLabel;
   contactLink.textContent=t('contact');hireLink.textContent=t('hire');githubLink.textContent=t('github');
+  cvLink.textContent=t('notIntoChess');cvLink.setAttribute('aria-label',`${t('notIntoChess')} — ${t('notIntoChessTitle')}`);cvLink.title=t('notIntoChessTitle');
   languageIcon.src=`/flags/${t('language')}.svg`;languageButton.setAttribute('aria-label',t('switchLanguage'));languageButton.title=t('switchLanguage');
   (document.getElementById('otra-partida') as HTMLButtonElement).textContent=t('anotherGame');
   emailLink.textContent=t('contactEnd');
@@ -95,10 +99,18 @@ dialogs.onHistoryChange=messages=>{
   if(changed&&openDetailKey==='messageBook')renderMenuDetail();
 };
 function setHistoryOpen(open:boolean){if(historyPanel.hidden===!open)return;playUIClick();historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
+function updateMenuDetailTitle(){
+  if(!openDetailKey)return;
+  const label=document.createElement('span');label.textContent=t(openDetailKey);
+  const progress=document.createElement('span');progress.className='panel-progress';
+  progress.textContent=openDetailKey==='achievements'?`${achievements.count}/${achievements.total}`:`${messageBook.count}/${messageBook.total}`;
+  menuDetailTitle.replaceChildren(label,progress);
+}
 function openMenuDetail(key:'achievements'|'messageBook'){
-  playUIClick();openDetailKey=key;renderMenuDetail();closeMenu(false);refreshLanguage();menuDetail.hidden=false;menuDetailClose.focus();
+  playUIClick();openDetailKey=key;closeMenu(false);updateMenuDetailTitle();renderMenuDetail();menuDetail.hidden=false;menuDetailClose.focus();
 }
 function renderMenuDetail(){
+  updateMenuDetailTitle();
   menuDetailContent.replaceChildren();
   menuDetailContent.classList.toggle('achievements-content',openDetailKey==='achievements');
   menuDetailContent.classList.toggle('message-book-content',openDetailKey==='messageBook');
@@ -121,18 +133,21 @@ function renderMenuDetail(){
     menuDetailContent.append(fragment);return;
   }
   if(openDetailKey!=='messageBook')return;
-  const groups:[string,readonly {id:string;en:string;es:string}[]][]=[
-    ['bookEssentials',OPENING_DIALOGUES],
-    ['bookImportant',DIALOGUE_POOL.filter(item=>item.tier==='important')],
-    ['bookMedium',DIALOGUE_POOL.filter(item=>item.tier==='medium')],
-    ['bookSecondary',DIALOGUE_POOL.filter(item=>item.tier==='secondary')],
-    ['bookEasterEgg',DIALOGUE_POOL.filter(item=>item.tier==='easterEgg')],
+  const groups:[MessageGroup,'bookEssentials'|'bookImportant'|'bookMedium'|'bookSecondary'|'bookEasterEgg',readonly {id:string;en:string;es:string}[]][]=[
+    ['essentials','bookEssentials',OPENING_DIALOGUES],
+    ['important','bookImportant',DIALOGUE_POOL.filter(item=>item.tier==='important')],
+    ['medium','bookMedium',DIALOGUE_POOL.filter(item=>item.tier==='medium')],
+    ['secondary','bookSecondary',DIALOGUE_POOL.filter(item=>item.tier==='secondary')],
+    ['easterEgg','bookEasterEgg',DIALOGUE_POOL.filter(item=>item.tier==='easterEgg')],
   ];
   const fragment=document.createDocumentFragment(),language=getLanguage();
-  for(const[label,items]of groups){
+  for(const[groupKey,label,items]of groups){
     if(!items.length)continue;
     const section=document.createElement('section');section.className='message-book-section';
-    const heading=document.createElement('h3');heading.textContent=t(label as 'bookEssentials'|'bookImportant'|'bookMedium'|'bookSecondary'|'bookEasterEgg');section.append(heading);
+    const heading=document.createElement('h3');
+    const headingLabel=document.createElement('span');headingLabel.textContent=t(label);
+    const headingProgress=document.createElement('span');headingProgress.className='section-progress';headingProgress.textContent=`${messageBook.groupCount(groupKey)}/${items.length}`;
+    heading.append(headingLabel,headingProgress);section.append(heading);
     for(const item of items){
       const discovered=messageBook.has(item.id),entry=document.createElement('button');
       entry.className=`message-book-bubble${discovered?' discovered':' undiscovered'}`;
@@ -220,7 +235,7 @@ const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playU
 menuToggle.onclick=()=>{playUIClick();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();if(!muted)audio.uiClick();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
 languageButton.onclick=()=>{playUIClick();toggleLanguage();refreshLanguage();dialogs.refreshLanguage();dialogs.say({kind:'ui',key:'languageChanged'},false);};
-for(const link of[contactLink,hireLink,githubLink])link.onclick=()=>{playUIClick();closeMenu(false);};
+for(const link of[contactLink,hireLink,githubLink,cvLink])link.onclick=()=>{playUIClick();closeMenu(false);};
 emailLink.onclick=()=>playUIClick();
 bubble.onclick=()=>setHistoryOpen(historyPanel.hidden);
 bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setHistoryOpen(historyPanel.hidden);}};
@@ -229,7 +244,7 @@ achievementsButton.onclick=()=>openMenuDetail('achievements');
 messageBookButton.onclick=()=>openMenuDetail('messageBook');
 menuDetailClose.onclick=closeMenuDetail;
 bookMessageClose.onclick=closeBookMessage;bookMessageBackdrop.onclick=closeBookMessage;
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){closeBookMessage();return;}if(!historyPanel.hidden){setHistoryOpen(false);return;}if(!menuDetail.hidden){closeMenuDetail();return;}const wasOpen=!menuPanel.hidden;closeMenu();refreshLanguage();if(wasOpen)menuToggle.focus();});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){event.preventDefault();closeBookMessage();return;}if(!menuDetail.hidden){event.preventDefault();closeMenuDetail();return;}if(!historyPanel.hidden){event.preventDefault();setHistoryOpen(false);return;}if(!menuPanel.hidden){event.preventDefault();closeMenu();refreshLanguage();menuToggle.focus();}});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
 document.addEventListener('pointerover',event=>{
   if(event.pointerType==='touch'||!(event.target instanceof Element))return;

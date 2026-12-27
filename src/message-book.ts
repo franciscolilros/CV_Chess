@@ -30,6 +30,8 @@ export class MessageBook {
   has(id:string){return this.discovered.has(id);}
   get complete(){return ALL_IDS.every(id=>this.discovered.has(id));}
   get count(){return this.discovered.size;}
+  get total(){return ALL_IDS.length;}
+  groupCount(group:MessageGroup){let total=0;for(const id of MESSAGE_GROUPS[group])if(this.discovered.has(id))total++;return total;}
   groupComplete(group:MessageGroup){const ids=MESSAGE_GROUPS[group];return ids.length>0&&ids.every(id=>this.discovered.has(id));}
 
   private read(){
