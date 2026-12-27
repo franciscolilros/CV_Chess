@@ -301,7 +301,7 @@ canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}b
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
 summaryButton.onclick=()=>openGameSummary();
 summaryAnotherGame.onclick=()=>sit();
-summaryContact.onclick=(event)=>{event.stopPropagation();playUIClick();gameSummary.hidden=true;menuPanel.hidden=false;menuToggle.setAttribute('aria-expanded','true');refreshLanguage();};
+summaryContact.onclick=(event)=>{event.stopPropagation();playUIClick();gameSummary.hidden=true;if(chess.finished)endActions.hidden=false;menuPanel.hidden=false;menuToggle.setAttribute('aria-expanded','true');refreshLanguage();};
 gameSummaryClose.onclick=()=>closeGameSummary();
 testSummaryButton.onclick=()=>{closeMenu(false);openGameSummary(true,chess.loadSampleSummary());};
 const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playUIClick();menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
