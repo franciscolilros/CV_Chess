@@ -47,7 +47,7 @@ let lastBookBubble:HTMLButtonElement|null=null;
 const EMAIL='franciscolilros@gmail.com';
 const LINKEDIN_URL='https://www.linkedin.com/in/franciscolillo/';
 const GITHUB_URL='https://github.com/franciscolilros';
-const CV_URL='/CV_Francisco_Lillo_Rosales_Formal_v4.pdf';
+const CV_URL='/Curriculum%20Vitae.pdf';
 const achievementTitles:Record<AchievementId,TextKey>={
   win:'achievementWin',loss:'achievementLoss',draw:'achievementDraw',messages:'achievementMessages',
   messages20:'achievementMessages20',messages40:'achievementMessages40',
@@ -98,7 +98,7 @@ dialogs.onHistoryChange=messages=>{
   if(messageBook.complete)unlockAchievement('messages');
   if(changed&&openDetailKey==='messageBook')renderMenuDetail();
 };
-function setHistoryOpen(open:boolean){if(historyPanel.hidden===!open)return;playUIClick();historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else bubble.focus();}
+function setHistoryOpen(open:boolean,restoreFocus=true){if(historyPanel.hidden===!open)return;playUIClick();historyPanel.hidden=!open;bubble.setAttribute('aria-expanded',String(open));document.body.classList.toggle('history-open',open);if(open){historyList.scrollTop=historyList.scrollHeight;historyClose.focus();}else if(restoreFocus)bubble.focus();}
 function updateMenuDetailTitle(){
   if(!openDetailKey)return;
   const label=document.createElement('span');label.textContent=t(openDetailKey);
@@ -175,12 +175,12 @@ function openBookMessage(trigger:HTMLButtonElement,text:string){
   playUIClick();lastBookBubble=trigger;bookMessageTitle.textContent=t('messageBook');bookMessageText.textContent=text;
   bookMessageDialog.hidden=false;bookMessageBackdrop.hidden=false;bookMessageClose.focus();
 }
-function closeBookMessage(){
+function closeBookMessage(restoreFocus=true){
   if(bookMessageDialog.hidden)return;
   playUIClick();bookMessageDialog.hidden=true;bookMessageBackdrop.hidden=true;
-  if(lastBookBubble?.isConnected)lastBookBubble.focus();else messageBookButton.focus();
+  if(restoreFocus){if(lastBookBubble?.isConnected)lastBookBubble.focus();else messageBookButton.focus();}
 }
-function closeMenuDetail(){if(menuDetail.hidden)return;playUIClick();menuDetail.hidden=true;openDetailKey=null;menuToggle.focus();}
+function closeMenuDetail(restoreFocus=true){if(menuDetail.hidden)return;playUIClick();menuDetail.hidden=true;openDetailKey=null;if(restoreFocus)menuToggle.focus();}
 let boardSoundHandled=false;
 chess.onSelect=()=>{audio.select();boardSoundHandled=true;};
 chess.onMove=move=>{
@@ -242,9 +242,9 @@ bubble.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventD
 historyClose.onclick=()=>setHistoryOpen(false);
 achievementsButton.onclick=()=>openMenuDetail('achievements');
 messageBookButton.onclick=()=>openMenuDetail('messageBook');
-menuDetailClose.onclick=closeMenuDetail;
-bookMessageClose.onclick=closeBookMessage;bookMessageBackdrop.onclick=closeBookMessage;
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){event.preventDefault();closeBookMessage();return;}if(!menuDetail.hidden){event.preventDefault();closeMenuDetail();return;}if(!historyPanel.hidden){event.preventDefault();setHistoryOpen(false);return;}if(!menuPanel.hidden){event.preventDefault();closeMenu();refreshLanguage();menuToggle.focus();}});
+menuDetailClose.onclick=()=>closeMenuDetail();
+bookMessageClose.onclick=()=>closeBookMessage();bookMessageBackdrop.onclick=()=>closeBookMessage();
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){event.preventDefault();closeBookMessage(false);}else if(!menuDetail.hidden){event.preventDefault();closeMenuDetail(false);}else if(!historyPanel.hidden){event.preventDefault();setHistoryOpen(false,false);}else if(!menuPanel.hidden){event.preventDefault();closeMenu();refreshLanguage();}else return;if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
 document.addEventListener('pointerover',event=>{
   if(event.pointerType==='touch'||!(event.target instanceof Element))return;
