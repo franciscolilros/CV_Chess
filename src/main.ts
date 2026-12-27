@@ -41,7 +41,7 @@ const gameSummaryTitle=document.getElementById('game-summary-title') as HTMLHead
 const gameSummaryContent=document.getElementById('game-summary-content') as HTMLDivElement;
 const gameSummaryClose=document.getElementById('game-summary-close') as HTMLButtonElement;
 const summaryAnotherGame=document.getElementById('summary-another-game') as HTMLButtonElement;
-const summaryContact=document.getElementById('summary-contact') as HTMLAnchorElement;
+const summaryContact=document.getElementById('summary-contact') as HTMLButtonElement;
 const summaryButton=document.getElementById('ver-resumen') as HTMLButtonElement;
 const testSummaryButton=document.getElementById('test-summary-button') as HTMLButtonElement;
 const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
@@ -64,7 +64,7 @@ const achievementTitles:Record<AchievementId,TextKey>={
   groupEssentials:'achievementGroupEssentials',groupImportant:'achievementGroupImportant',groupMedium:'achievementGroupMedium',groupSecondary:'achievementGroupSecondary',groupEasterEgg:'achievementGroupEasterEgg',easterEggKidMate:'achievementEasterEggKidMate',
 };
 function playUIClick(){audio.activate();audio.uiClick();}
-emailLink.href=contactLink.href=summaryContact.href=`mailto:${EMAIL}`;
+emailLink.href=contactLink.href=`mailto:${EMAIL}`;
 hireLink.href=LINKEDIN_URL;
 githubLink.href=GITHUB_URL;
 cvLink.href=CV_URL;
@@ -301,7 +301,7 @@ canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}b
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
 summaryButton.onclick=()=>openGameSummary();
 summaryAnotherGame.onclick=()=>sit();
-summaryContact.onclick=()=>playUIClick();
+summaryContact.onclick=(event)=>{event.stopPropagation();playUIClick();gameSummary.hidden=true;menuPanel.hidden=false;menuToggle.setAttribute('aria-expanded','true');refreshLanguage();};
 gameSummaryClose.onclick=()=>closeGameSummary();
 testSummaryButton.onclick=()=>{closeMenu(false);openGameSummary(true,chess.loadSampleSummary());};
 const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playUIClick();menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
