@@ -224,7 +224,10 @@ function renderGameSummary(override?:ReturnType<typeof chess.getSummary>){
     copyButton.textContent=t('summaryCopied');
     window.setTimeout(()=>{if(copyButton.isConnected)copyButton.textContent=t('summaryCopyMoves');},2000);
   };
-  gameSummaryContent.append(meta,copyButton);
+  const metaRight=document.createElement('div');metaRight.className='summary-meta-right';
+  metaRight.append(movesBadge,copyButton);
+  meta.replaceChildren(resultBadge,metaRight);
+  gameSummaryContent.append(meta);
 }
 let summaryTimer=0;
 let easterEggFinished=false;
