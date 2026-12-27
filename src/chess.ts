@@ -4,6 +4,9 @@ import { DialoguePool, type MessageRef } from './dialogs';
 export type Move = any;
 export type MoveQuality = 'brilliant' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type MoveEvaluation = { quality: MoveQuality; cpLoss: number; beforeCp: number; afterCp: number };
+export type GameSummary = { result: 'win' | 'loss' | 'draw'; totalMoves: number; history: string[]; counts: Record<MoveQuality, number> };
+
+const emptyCounts=():Record<MoveQuality,number>=>({brilliant:0,good:0,inaccuracy:0,mistake:0,blunder:0});
 
 const EASTER_EGG_MATE_LINE=['d4','f5','e4','fxe4','Nc3','Nf6','Bg5','Nc6','Bxf6','gxf6','Qh5#'];
 function isEasterEggMate(history:string[]){
@@ -32,6 +35,7 @@ export class ChessGame {
   private gameNumber=0;
   private saidBlunderThisGame=false;
   private saidMistakeThisGame=false;
+  private moveCounts:Record<MoveQuality,number>=emptyCounts();
   private pendingQualityMessage:MessageRef|null=null;
   private pendingSay:(message:MessageRef)=>void=()=>{};
   private botWorker=new Worker(new URL('./bot.worker.ts',import.meta.url),{type:'module'});
@@ -43,6 +47,7 @@ export class ChessGame {
       this.activeBotRequestId=0;
       if(evaluation){
         this.lastEvaluation=evaluation;
+        this.moveCounts[evaluation.quality as MoveQuality]++;
         this.pendingQualityMessage=this.pickQualityMessage(evaluation);
         this.onMoveEvaluation(evaluation);
       }
@@ -67,7 +72,14 @@ export class ChessGame {
     return null;
   }
 
-  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.lastEvaluation = null; this.pendingResetEval = true; this.gameNumber++; this.saidBlunderThisGame = false; this.saidMistakeThisGame = false; this.pendingQualityMessage = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
+  getSummary():GameSummary|null{
+    if(!this.game)return null;
+    const history=this.game.history() as string[];
+    const result:GameSummary['result']=this.game.in_checkmate()?(this.game.turn()==='b'?'win':'loss'):'draw';
+    return{result,totalMoves:Math.ceil(history.length/2),history,counts:{...this.moveCounts}};
+  }
+
+  start(now: number):MessageRef { this.botRequestId++;this.activeBotRequestId=0;this.game = new Chess(); this.since = now; this.selected = null; this.destinations = []; this.lastMove = null; this.lastEvaluation = null; this.pendingResetEval = true; this.gameNumber++; this.saidBlunderThisGame = false; this.saidMistakeThisGame = false; this.moveCounts = emptyCounts(); this.pendingQualityMessage = null; this.animationLockUntil = 0; this.thinking = false; this.reactionUntil = 0; this.dialoguePool.reset(); return this.dialoguePool.next(); }
   private respond(say: (message:MessageRef)=>void) {
     if(!this.game||this.game.turn()!=='b')return;
     this.pendingSay=say;

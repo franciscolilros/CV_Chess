@@ -41,6 +41,7 @@ export class AudioController {
   sit(){this.play([{frequency:170,end:95,duration:.22,volume:.07,type:'triangle'},{frequency:90,end:55,duration:.12,volume:.045,type:'sine',delay:.06}]);}
   speech(){this.play([{frequency:980,end:760,duration:.035,volume:.018,type:'sine'}]);}
   finish(){this.play([{frequency:520,duration:.12,volume:.05,type:'triangle'},{frequency:660,duration:.14,volume:.05,type:'triangle',delay:.13},{frequency:780,duration:.24,volume:.055,type:'triangle',delay:.28}]);}
+  achievement(){this.play([{frequency:523,duration:.09,volume:.065,type:'triangle'},{frequency:659,duration:.09,volume:.065,type:'triangle',delay:.07},{frequency:784,duration:.11,volume:.07,type:'triangle',delay:.14},{frequency:1047,duration:.28,volume:.08,type:'triangle',delay:.21},{frequency:1319,duration:.22,volume:.035,type:'sine',delay:.23}]);}
 
   private play(tones:Tone[]){
     const context=this.context,master=this.master;if(!this.unlocked||this.muted||!context||!master)return;

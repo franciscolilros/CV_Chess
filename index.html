@@ -28,6 +28,7 @@
     <button id="caja" aria-label="Sit down and play"></button>
     <nav id="fin-partida" aria-label="End of game options" hidden>
       <button id="otra-partida">Another game</button>
+      <button id="ver-resumen" type="button">Summary</button>
       <a id="escribeme">Contact me</a>
     </nav>
     <div id="site-menu">
@@ -70,6 +71,13 @@
       <p id="book-message-text"></p>
     </section>
     <aside id="achievement-toast" role="status" aria-live="polite" hidden></aside>
+    <section id="game-summary" role="dialog" aria-modal="true" aria-labelledby="game-summary-title" hidden>
+      <header class="panel-heading">
+        <h2 id="game-summary-title">Game summary</h2>
+        <button id="game-summary-close" type="button" aria-label="Close">×</button>
+      </header>
+      <div id="game-summary-content"></div>
+    </section>
     <div id="transition-cover" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

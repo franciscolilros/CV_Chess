@@ -36,6 +36,11 @@ const bookMessageTitle=document.getElementById('book-message-title') as HTMLHead
 const bookMessageText=document.getElementById('book-message-text') as HTMLParagraphElement;
 const bookMessageClose=document.getElementById('book-message-close') as HTMLButtonElement;
 const achievementToast=document.getElementById('achievement-toast') as HTMLElement;
+const gameSummary=document.getElementById('game-summary') as HTMLElement;
+const gameSummaryTitle=document.getElementById('game-summary-title') as HTMLHeadingElement;
+const gameSummaryContent=document.getElementById('game-summary-content') as HTMLDivElement;
+const gameSummaryClose=document.getElementById('game-summary-close') as HTMLButtonElement;
+const summaryButton=document.getElementById('ver-resumen') as HTMLButtonElement;
 const languageButton=document.getElementById('language-toggle') as HTMLButtonElement;
 const languageIcon=document.getElementById('language-icon') as HTMLImageElement;
 const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
@@ -43,6 +48,7 @@ const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
 const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
 const cvLink=document.getElementById('cv-link') as HTMLAnchorElement;
 const resetCacheButton=document.getElementById('reset-cache-button') as HTMLButtonElement;
+const SECRET_ACHIEVEMENTS=new Set<AchievementId>(['easterEggKidMate']);
 let openDetailKey:'achievements'|'messageBook'|null=null;
 let lastBookBubble:HTMLButtonElement|null=null;
 const EMAIL='franciscolilros@gmail.com';
@@ -82,6 +88,10 @@ function refreshLanguage(){
   resetCacheButton.textContent=t('resetCache');
   languageIcon.src=`/flags/${t('language')}.svg`;languageButton.setAttribute('aria-label',t('switchLanguage'));languageButton.title=t('switchLanguage');
   (document.getElementById('otra-partida') as HTMLButtonElement).textContent=t('anotherGame');
+  summaryButton.textContent=t('viewSummary');
+  gameSummaryTitle.textContent=t('summaryTitle');
+  gameSummaryClose.textContent='×';gameSummaryClose.setAttribute('aria-label',t('close'));gameSummaryClose.title=t('close');
+  if(!gameSummary.hidden)renderGameSummary();
   emailLink.textContent=t('contactEnd');
 }
 refreshLanguage();
@@ -127,11 +137,20 @@ function renderMenuDetail(){
     ];
     const fragment=document.createDocumentFragment();
     for(const[id,title,description]of items){
-      const unlocked=achievements.has(id),card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;
-      const icon=createAchievementIcon(id),name=document.createElement('h3');name.className='achievement-name';name.textContent=t(title);
-      const detail=document.createElement('p');detail.className='achievement-description';detail.textContent=t(description);
-      const status=document.createElement('span');status.className='achievement-status';status.textContent=t(unlocked?'achievementUnlocked':'achievementLocked');
-      card.append(icon,name,detail,status);fragment.append(card);
+      const unlocked=achievements.has(id),hiddenSecret=!unlocked&&SECRET_ACHIEVEMENTS.has(id);
+      const card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}${hiddenSecret?' secret-locked':''}`;
+      const name=document.createElement('h3');name.className='achievement-name';name.textContent=t(title);
+      if(hiddenSecret){
+        const placeholder=document.createElement('div');placeholder.className='achievement-icon secret-icon';placeholder.setAttribute('aria-hidden','true');placeholder.textContent='?';
+        const status=document.createElement('span');status.className='achievement-status';status.textContent=t('achievementLocked');
+        card.append(placeholder,name,status);
+      }else{
+        const icon=createAchievementIcon(id);
+        const detail=document.createElement('p');detail.className='achievement-description';detail.textContent=t(description);
+        const status=document.createElement('span');status.className='achievement-status';status.textContent=t(unlocked?'achievementUnlocked':'achievementLocked');
+        card.append(icon,name,detail,status);
+      }
+      fragment.append(card);
     }
     menuDetailContent.append(fragment);return;
   }
@@ -173,7 +192,43 @@ function showNextAchievement(){
   showingAchievement=true;achievementToast.textContent=message;achievementToast.hidden=false;
   window.setTimeout(()=>{achievementToast.hidden=true;showNextAchievement();},2800);
 }
-function unlockAchievement(id:AchievementId){if(achievements.unlock(id)){notifyAchievement(id);if(openDetailKey==='achievements')renderMenuDetail();}}
+function unlockAchievement(id:AchievementId){if(achievements.unlock(id)){audio.activate();audio.achievement();notifyAchievement(id);if(openDetailKey==='achievements')renderMenuDetail();}}
+function renderGameSummary(){
+  const summary=chess.getSummary();
+  gameSummaryContent.replaceChildren();
+  if(!summary)return;
+  const resultMap={win:'summaryResultWin',loss:'summaryResultLoss',draw:'summaryResultDraw'} as const;
+  const meta=document.createElement('div');meta.className='summary-meta';
+  const resultBadge=document.createElement('span');resultBadge.className=`summary-result summary-result-${summary.result}`;resultBadge.textContent=t(resultMap[summary.result]);
+  const movesBadge=document.createElement('span');movesBadge.className='summary-moves-count';movesBadge.textContent=`${summary.totalMoves} ${t('summaryMoves')}`;
+  meta.append(resultBadge,movesBadge);
+  const grid=document.createElement('div');grid.className='summary-quality-grid';
+  const qualities:[keyof typeof summary.counts,TextKey,string][]=[
+    ['brilliant','qualityBrilliant','brilliant'],
+    ['good','qualityGood','good'],
+    ['inaccuracy','qualityInaccuracy','inaccuracy'],
+    ['mistake','qualityMistake','mistake'],
+    ['blunder','qualityBlunder','blunder'],
+  ];
+  for(const[key,label,cls]of qualities){
+    const cell=document.createElement('div');cell.className=`summary-quality-item quality-${cls}`;
+    const num=document.createElement('strong');num.textContent=String(summary.counts[key]);
+    const name=document.createElement('span');name.textContent=t(label);
+    cell.append(num,name);grid.append(cell);
+  }
+  const movesTitle=document.createElement('h3');movesTitle.className='summary-list-title';movesTitle.textContent=t('summaryMoveList');
+  const movesList=document.createElement('ol');movesList.className='summary-moves-list';
+  for(let i=0;i<summary.history.length;i+=2){
+    const row=document.createElement('li');
+    const num=document.createElement('span');num.className='move-num';num.textContent=`${Math.floor(i/2)+1}.`;
+    const white=document.createElement('span');white.className='move-san';white.textContent=summary.history[i]??'';
+    const black=document.createElement('span');black.className='move-san';black.textContent=summary.history[i+1]??'';
+    row.append(num,white,black);movesList.append(row);
+  }
+  gameSummaryContent.append(meta,grid,movesTitle,movesList);
+}
+function openGameSummary(){playUIClick();renderGameSummary();gameSummary.hidden=false;gameSummaryClose.focus();}
+function closeGameSummary(restoreFocus=true){if(gameSummary.hidden)return;playUIClick();gameSummary.hidden=true;if(restoreFocus)summaryButton.focus();}
 function openBookMessage(trigger:HTMLButtonElement,text:string){
   playUIClick();lastBookBubble=trigger;bookMessageTitle.textContent=t('messageBook');bookMessageText.textContent=text;
   bookMessageDialog.hidden=false;bookMessageBackdrop.hidden=false;bookMessageClose.focus();
@@ -192,7 +247,7 @@ chess.onMove=move=>{
   if(chess.finished){audio.finish();const id:AchievementId=chess.game.in_checkmate()?(move.color==='w'?'win':'loss'):'draw';unlockAchievement(id);}
 };
 chess.onEasterEgg=()=>unlockAchievement('easterEggKidMate');
-function sit(){audio.activate();audio.sit();box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
+function sit(){audio.activate();audio.sit();gameSummary.hidden=true;box.hidden=true;endActions.hidden=true;const enter=()=>{const intro=chess.start(performance.now());measure(chess);dialogs.say(intro);};if(chess.playing)enter();else beginSitting(enter);}
 function loop(time:number){requestAnimationFrame(loop);paint(time,chess,dialogs);if(chess.finished&&!endActions.hidden)endActions.hidden=false;}
 box.onpointerenter=box.onfocus=()=>setHover(true);box.onpointerleave=box.onblur=()=>setHover(false);box.onclick=()=>sit();
 let dragCandidate:{pointerId:number;from:string;piece:any;down:PointerEvent;startX:number;startY:number;active:boolean;offsetX?:number;offsetY?:number}|null=null,suppressBoardClick=false;
@@ -235,6 +290,8 @@ canvas.addEventListener('pointerup',event=>{
 canvas.addEventListener('pointercancel',event=>{const candidate=dragCandidate;if(!candidate||candidate.pointerId!==event.pointerId)return;dragCandidate=null;if(candidate.active){const{k}=getScale(),now=performance.now();setDragVisual({from:candidate.from,piece:candidate.piece.type,color:candidate.piece.color,x:event.clientX/k,y:event.clientY/k,offsetX:candidate.offsetX!,offsetY:candidate.offsetY!,started:now,releasedAt:now});suppressBoardClick=true;}});
 canvas.onclick=event=>{if(suppressBoardClick){suppressBoardClick=false;return;}boardInteraction(event,performance.now(),message=>dialogs.say(message));};
 (document.getElementById('otra-partida') as HTMLButtonElement).onclick=()=>sit();
+summaryButton.onclick=openGameSummary;
+gameSummaryClose.onclick=()=>closeGameSummary();
 const closeMenu=(withSound=true)=>{if(menuPanel.hidden)return;if(withSound)playUIClick();menuPanel.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label',t('menuOpen'));};
 menuToggle.onclick=()=>{playUIClick();const open=menuPanel.hidden;menuPanel.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));refreshLanguage();};
 audioButton.onclick=()=>{audio.activate();const muted=audio.toggleMuted();if(!muted)audio.uiClick();audioButton.setAttribute('aria-pressed',String(muted));refreshLanguage();};
@@ -249,7 +306,7 @@ achievementsButton.onclick=()=>openMenuDetail('achievements');
 messageBookButton.onclick=()=>openMenuDetail('messageBook');
 menuDetailClose.onclick=()=>closeMenuDetail();
 bookMessageClose.onclick=()=>closeBookMessage();bookMessageBackdrop.onclick=()=>closeBookMessage();
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){event.preventDefault();closeBookMessage(false);}else if(!menuDetail.hidden){event.preventDefault();closeMenuDetail(false);}else if(!historyPanel.hidden){event.preventDefault();setHistoryOpen(false,false);}else if(!menuPanel.hidden){event.preventDefault();closeMenu();refreshLanguage();}else return;if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!bookMessageDialog.hidden){event.preventDefault();closeBookMessage(false);}else if(!gameSummary.hidden){event.preventDefault();closeGameSummary(false);}else if(!menuDetail.hidden){event.preventDefault();closeMenuDetail(false);}else if(!historyPanel.hidden){event.preventDefault();setHistoryOpen(false,false);}else if(!menuPanel.hidden){event.preventDefault();closeMenu();refreshLanguage();}else return;if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
 document.addEventListener('click',event=>{if(!menuPanel.contains(event.target as Node)&&event.target!==menuToggle&&!menuToggle.contains(event.target as Node))closeMenu();});
 document.addEventListener('pointerover',event=>{
   if(event.pointerType==='touch'||!(event.target instanceof Element))return;
