@@ -1,6 +1,7 @@
 import './style.css';
 import { applyColors } from './colors';
 import { Achievements, type AchievementId } from './achievements';
+import { createAchievementIcon } from './achievement-icons';
 import { AudioController } from './audio';
 import { ChessGame } from './chess';
 import { Dialogs, localizeMessage, type MessageRef } from './dialogs';
@@ -102,6 +103,7 @@ function renderMenuDetail(){
   menuDetailContent.classList.toggle('achievements-content',openDetailKey==='achievements');
   menuDetailContent.classList.toggle('message-book-content',openDetailKey==='messageBook');
   menuDetail.classList.toggle('book-open',openDetailKey==='messageBook');
+  menuDetail.classList.toggle('achievements-open',openDetailKey==='achievements');
   if(openDetailKey==='achievements'){
     const items:[AchievementId,TextKey,TextKey][]=[
       ['win','achievementWin','achievementWinDesc'],['loss','achievementLoss','achievementLossDesc'],['draw','achievementDraw','achievementDrawDesc'],
@@ -111,10 +113,10 @@ function renderMenuDetail(){
     const fragment=document.createDocumentFragment();
     for(const[id,title,description]of items){
       const unlocked=achievements.has(id),card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;
-      const name=document.createElement('h3');name.textContent=t(title);
-      const detail=document.createElement('p');detail.textContent=t(description);
+      const icon=createAchievementIcon(id),name=document.createElement('h3');name.className='achievement-name';name.textContent=t(title);
+      const detail=document.createElement('p');detail.className='achievement-description';detail.textContent=t(description);
       const status=document.createElement('span');status.className='achievement-status';status.textContent=t(unlocked?'achievementUnlocked':'achievementLocked');
-      card.append(name,detail,status);fragment.append(card);
+      card.append(icon,name,detail,status);fragment.append(card);
     }
     menuDetailContent.append(fragment);return;
   }
