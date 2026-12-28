@@ -6,12 +6,9 @@ export type BotDifficulty = 'relax' | 'club' | 'serious';
 export type MoveQuality = 'brilliant' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 export type MoveEvaluation = { quality: MoveQuality; cpLoss: number; beforeCp: number; afterCp: number };
 export type GameSummary = { result: 'win' | 'loss' | 'draw'; totalMoves: number; history: string[]; counts: Record<MoveQuality, number> };
-export type MaterialState = { capturedByWhite: string[]; capturedByBlack: string[]; diff: number };
 
 const DIFFICULTY_KEY = 'portfolio-difficulty-v1';
 const PIECE_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-const STARTING_COUNTS: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
-const PIECE_ORDER = ['q', 'r', 'b', 'n', 'p'] as const;
 
 const emptyCounts = (): Record<MoveQuality, number> => ({ brilliant: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 });
 
@@ -45,7 +42,6 @@ export class ChessGame {
   onMove: (move: Move) => void = () => {};
   onMoveEvaluation: (evaluation: MoveEvaluation) => void = () => {};
   onEasterEgg: () => void = () => {};
-  onQuickMate: () => void = () => {};
   onResign: () => void = () => {};
   onEngineReady: () => void = () => {};
   private animationLockUntil = 0;
@@ -56,6 +52,7 @@ export class ChessGame {
   private gameNumber = 0;
   private saidBlunderThisGame = false;
   private saidMistakeThisGame = false;
+  private saidOpening = false;
   private saidMiddlegame = false;
   private saidEndgame = false;
   private moveCounts: Record<MoveQuality, number> = emptyCounts();
@@ -118,6 +115,10 @@ export class ChessGame {
         }
       }
     }
+    if (!this.saidOpening && history.length >= 8) {
+      this.saidOpening = true;
+      return { kind: 'ui', key: 'phaseOpening' };
+    }
     if (!this.saidEndgame && history.length >= 20 && nonPawnMaterial <= 24) {
       this.saidEndgame = true;
       this.saidMiddlegame = true;
@@ -128,36 +129,6 @@ export class ChessGame {
       return { kind: 'ui', key: 'phaseMiddlegame' };
     }
     return null;
-  }
-
-  getMaterialState(): MaterialState {
-    const empty: MaterialState = { capturedByWhite: [], capturedByBlack: [], diff: 0 };
-    if (!this.game) return empty;
-    const remaining: { w: Record<string, number>; b: Record<string, number> } = {
-      w: { p: 0, n: 0, b: 0, r: 0, q: 0 },
-      b: { p: 0, n: 0, b: 0, r: 0, q: 0 },
-    };
-    let whiteScore = 0;
-    let blackScore = 0;
-    const board = this.game.board() as ({ type: string; color: 'w' | 'b' } | null)[][];
-    for (const row of board) {
-      for (const cell of row) {
-        if (!cell || cell.type === 'k') continue;
-        remaining[cell.color][cell.type]++;
-        const value = PIECE_VALUES[cell.type] ?? 0;
-        if (cell.color === 'w') whiteScore += value;
-        else blackScore += value;
-      }
-    }
-    const capturedByWhite: string[] = [];
-    const capturedByBlack: string[] = [];
-    for (const type of PIECE_ORDER) {
-      const missingBlack = Math.max(0, STARTING_COUNTS[type] - remaining.b[type]);
-      const missingWhite = Math.max(0, STARTING_COUNTS[type] - remaining.w[type]);
-      for (let i = 0; i < missingBlack; i++) capturedByWhite.push(type);
-      for (let i = 0; i < missingWhite; i++) capturedByBlack.push(type);
-    }
-    return { capturedByWhite, capturedByBlack, diff: whiteScore - blackScore };
   }
 
   getSummary(): GameSummary | null {
@@ -197,6 +168,7 @@ export class ChessGame {
     this.resigned = false;
     this.saidBlunderThisGame = false;
     this.saidMistakeThisGame = false;
+    this.saidOpening = false;
     this.saidMiddlegame = false;
     this.saidEndgame = false;
     this.moveCounts = emptyCounts();
@@ -259,9 +231,6 @@ export class ChessGame {
           this.onEasterEgg();
           say({ kind: 'dialogue', id: 'easter_egg_mate' });
           window.setTimeout(() => say({ kind: 'ui', key: 'easterEggMateStory' }), 3200);
-        } else if (this.game.in_checkmate() && history.length <= 8) {
-          this.onQuickMate();
-          say({ kind: 'dialogue', id: 'easter_egg_quick_mate' });
         } else {
           say({ kind: 'ui', key: this.game.in_checkmate() ? 'playerWon' : 'draw' });
         }
