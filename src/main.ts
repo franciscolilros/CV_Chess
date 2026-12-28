@@ -17,9 +17,8 @@ const box=document.getElementById('caja') as HTMLButtonElement;
 const canvas=document.getElementById('c') as HTMLCanvasElement;
 const endActions=document.getElementById('fin-partida') as HTMLElement;
 const gameHud=document.getElementById('game-hud') as HTMLDivElement;
-const hudStatusText=document.getElementById('hud-status-text') as HTMLSpanElement;
-const hudMaterial=document.getElementById('hud-material') as HTMLSpanElement;
 const resignButton=document.getElementById('resign-button') as HTMLButtonElement;
+const resignButtonLabel=document.getElementById('resign-button-label') as HTMLSpanElement;
 const emailLink=document.getElementById('escribeme') as HTMLAnchorElement;
 const audioButton=document.getElementById('audio-toggle') as HTMLButtonElement;
 const menuToggle=document.getElementById('menu-toggle') as HTMLButtonElement;
@@ -57,8 +56,7 @@ const contactLink=document.getElementById('contact-link') as HTMLAnchorElement;
 const hireLink=document.getElementById('hire-link') as HTMLAnchorElement;
 const githubLink=document.getElementById('github-link') as HTMLAnchorElement;
 const cvLink=document.getElementById('cv-link') as HTMLAnchorElement;
-const SECRET_ACHIEVEMENTS=new Set<AchievementId>(['easterEggKidMate','easterEggQuickMate','easterEggKonami','easterEggPoke']);
-const PIECE_GLYPHS:Record<string,string>={q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const SECRET_ACHIEVEMENTS=new Set<AchievementId>(['easterEggKidMate','easterEggKonami','easterEggPoke']);
 let openDetailKey:'achievements'|'messageBook'|'projects'|null=null;
 let lastBookBubble:HTMLButtonElement|null=null;
 let resignArmed=false;
@@ -72,7 +70,7 @@ const achievementTitles:Record<AchievementId,TextKey>={
   win:'achievementWin',loss:'achievementLoss',draw:'achievementDraw',messages:'achievementMessages',
   messages20:'achievementMessages20',messages40:'achievementMessages40',
   groupEssentials:'achievementGroupEssentials',groupImportant:'achievementGroupImportant',groupMedium:'achievementGroupMedium',groupSecondary:'achievementGroupSecondary',groupEasterEgg:'achievementGroupEasterEgg',
-  easterEggKidMate:'achievementEasterEggKidMate',easterEggQuickMate:'achievementEasterEggQuickMate',easterEggKonami:'achievementEasterEggKonami',easterEggPoke:'achievementEasterEggPoke',
+  easterEggKidMate:'achievementEasterEggKidMate',easterEggKonami:'achievementEasterEggKonami',easterEggPoke:'achievementEasterEggPoke',
 };
 function playUIClick(){audio.activate();audio.uiClick();}
 emailLink.href=contactLink.href=`mailto:${EMAIL}`;
@@ -96,21 +94,8 @@ function updateHud(){
   const show=chess.playing&&!chess.finished;
   gameHud.hidden=!show;
   if(!show)return;
-  const thinking=chess.thinking;
-  gameHud.classList.toggle('thinking',thinking);
-  if(thinking)hudStatusText.textContent=chess.engineReady?t('botThinking'):t('engineLoading');
-  else hudStatusText.textContent=t('yourTurn');
-  const material=chess.getMaterialState();
-  const whiteCap=material.capturedByWhite.slice(0,8).map(p=>PIECE_GLYPHS[p]??p).join('');
-  if(material.diff!==0||whiteCap){
-    hudMaterial.hidden=false;
-    const diffText=material.diff>0?`+${material.diff}`:material.diff<0?`${material.diff}`:'';
-    hudMaterial.textContent=[whiteCap,diffText].filter(Boolean).join(' ');
-  }else{
-    hudMaterial.hidden=true;
-    hudMaterial.textContent='';
-  }
-  resignButton.textContent=resignArmed?t('resignConfirm'):t('resign');
+  resignButton.setAttribute('aria-label',resignArmed?t('resignConfirm'):t('resign'));
+  resignButtonLabel.textContent=resignArmed?t('resignConfirm'):t('resign');
   resignButton.classList.toggle('confirm',resignArmed);
 }
 
@@ -231,7 +216,6 @@ function renderMenuDetail(){
       ['groupEssentials','achievementGroupEssentials','achievementGroupEssentialsDesc'],['groupImportant','achievementGroupImportant','achievementGroupImportantDesc'],['groupMedium','achievementGroupMedium','achievementGroupMediumDesc'],['groupSecondary','achievementGroupSecondary','achievementGroupSecondaryDesc'],['groupEasterEgg','achievementGroupEasterEgg','achievementGroupEasterEggDesc'],
       ['messages20','achievementMessages20','achievementMessages20Desc'],['messages40','achievementMessages40','achievementMessages40Desc'],['messages','achievementMessages','achievementMessagesDesc'],
       ['easterEggKidMate','achievementEasterEggKidMate','achievementEasterEggKidMateDesc'],
-      ['easterEggQuickMate','achievementEasterEggQuickMate','achievementEasterEggQuickMateDesc'],
       ['easterEggKonami','achievementEasterEggKonami','achievementEasterEggKonamiDesc'],
       ['easterEggPoke','achievementEasterEggPoke','achievementEasterEggPokeDesc'],
     ];
@@ -360,7 +344,6 @@ chess.onMove=move=>{
   }
 };
 chess.onEasterEgg=()=>{easterEggFinished=true;unlockAchievement('easterEggKidMate');window.clearTimeout(summaryTimer);summaryTimer=window.setTimeout(()=>{if(chess.finished)openGameSummary(false);},5200);};
-chess.onQuickMate=()=>{unlockAchievement('easterEggQuickMate');};
 chess.onResign=()=>{
   resetResignConfirm();
   audio.finish();
@@ -493,4 +476,7 @@ document.addEventListener('pointerover',event=>{
   if(!control||event.relatedTarget instanceof Node&&control.contains(event.relatedTarget))return;
   audio.hover();
 });
-window.addEventListener('resize',()=>measure(chess));measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say({kind:'ui',key:'wantToPlay'});
+window.addEventListener('resize',()=>measure(chess));
+window.visualViewport?.addEventListener('resize',()=>measure(chess));
+window.visualViewport?.addEventListener('scroll',()=>measure(chess));
+measure(chess);dialogs.startBlink();requestAnimationFrame(loop);dialogs.say({kind:'ui',key:'wantToPlay'});

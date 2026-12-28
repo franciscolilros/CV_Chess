@@ -26,13 +26,14 @@ const bubble=document.getElementById('globo') as HTMLDivElement;
 const transitionCover=document.getElementById('transition-cover') as HTMLDivElement;
 let sittingEntry:{started:number;switched:boolean;switchAt:number;onEnter:()=>void}|null=null;
 export function measure(chess:ChessGame){
-  k=Math.max(2,Math.floor(chess.playing?Math.min(innerWidth/104,(innerHeight-(innerWidth<700?170:40))/142):Math.min(innerWidth/110,innerHeight/130)));
-  W=Math.ceil(innerWidth/k);H=Math.ceil(innerHeight/k);canvas.width=W;canvas.height=H;canvas.style.width=W*k+'px';canvas.style.height=H*k+'px';g.imageSmoothingEnabled=false;
-  cx=W>>1;top0=chess.playing?Math.max(Math.ceil((innerWidth<700?155:20)/k),(H-138)>>1):(H>>1)-30;floating=[];const count=W>180?10:6;
+  const viewportWidth=window.visualViewport?.width??innerWidth,viewportHeight=window.visualViewport?.height??innerHeight;
+  k=Math.max(2,Math.floor(chess.playing?Math.min(viewportWidth/104,(viewportHeight-(viewportWidth<700?170:40))/142):Math.min(viewportWidth/110,viewportHeight/130)));
+  W=Math.ceil(viewportWidth/k);H=Math.ceil(viewportHeight/k);canvas.width=W;canvas.height=H;canvas.style.width=W*k+'px';canvas.style.height=H*k+'px';g.imageSmoothingEnabled=false;
+  cx=W>>1;top0=chess.playing?Math.max(Math.ceil((viewportWidth<700?155:20)/k),(H-138)>>1):(H>>1)-30;floating=[];const count=W>180?10:6;
   for(let i=0;i<count;i++){const left=i%2,row=(i>>1)/Math.ceil(count/2);floating.push({x:(left?.04:.72)*W+((i*37)%23)/100*W,y:row*H+((i*13)%17),p:(i*7)%16,s:i%3?1:2});}
   box.style.left=Math.round(cx-INTRO_BOARD_WIDTH/2)*k+'px';box.style.top=(top0+INTRO_BOARD_TOP)*k+'px';box.style.width=INTRO_BOARD_WIDTH*k+'px';box.style.height=INTRO_BOARD_HEIGHT*k+'px';placeBubble();
 }
-function placeBubble(){const style=bubble.style,right=(cx+22)*k;if(right+250<innerWidth){bubble.dataset.tail='side';style.left=right+'px';style.top=(top0+6)*k+'px';style.transform='none';}else{bubble.dataset.tail='bottom';style.left='50%';style.top=Math.max(56,top0*k-12)+'px';style.transform='translate(-50%,-100%)';if(top0*k<150)style.top='150px';}}
+function placeBubble(){const style=bubble.style,right=(cx+22)*k,viewportWidth=window.visualViewport?.width??innerWidth;if(right+250<viewportWidth){bubble.dataset.tail='side';style.left=right+'px';style.top=(top0+6)*k+'px';style.transform='none';}else{bubble.dataset.tail='bottom';style.left='50%';style.top=Math.max(56,top0*k-12)+'px';style.transform='translate(-50%,-100%)';if(top0*k<150)style.top='150px';}}
 const rect=(color:string,x:number,y:number,w:number,h:number)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
 const B:any={p:['........','...##...','..####..','...##...','..####..','..####..','.######.','########'],n:['...##...','.#####..','###.###.','#######.','...####.','..####..','.######.','########'],b:['...##...','...##...','..##.#..','.###.##.','.######.','..####..','.######.','########'],r:['##.##.##','########','.######.','..####..','..####..','..####..','.######.','########'],q:['#..##..#','#.####.#','########','.######.','..####..','..####..','.######.','########'],k:['...##...','.######.','...##...','.######.','.######.','..####..','.######.','########']};
 const MOVE_DURATION=250;

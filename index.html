@@ -9,11 +9,15 @@
     <meta property="og:title" content="Wanna play?" />
     <meta property="og:description" content="An interactive pixel art chess portfolio with Stockfish, achievements, and a soft CRT effect." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image" content="/og-image.svg" />
+    <meta property="og:image:type" content="image/svg+xml" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Wanna play? Pixel art chess portfolio by Curro" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Wanna play?" />
     <meta name="twitter:description" content="An interactive pixel art chess portfolio with Stockfish, achievements, and a soft CRT effect." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="/og-image.svg" />
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet" />
   </head>
   <body>
@@ -29,9 +33,10 @@
     </section>
     <button id="caja" aria-label="Sit down and play"></button>
     <div id="game-hud" hidden>
-      <span id="hud-status"><span class="hud-dot" aria-hidden="true"></span><span id="hud-status-text">Your turn</span></span>
-      <span id="hud-material" aria-live="polite" hidden></span>
-      <button id="resign-button" type="button">Resign</button>
+      <button id="resign-button" type="button" aria-label="Resign">
+        <span class="resign-flag" aria-hidden="true"></span>
+        <span id="resign-button-label">Resign</span>
+      </button>
     </div>
     <nav id="fin-partida" aria-label="End of game options" hidden>
       <button id="otra-partida">Another game</button>

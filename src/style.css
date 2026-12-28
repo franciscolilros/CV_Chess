@@ -57,17 +57,14 @@ body.history-open #globo{visibility:hidden}
 #difficulty-row{display:flex;gap:3px}
 #menu-panel #difficulty-row button{flex:1 1 0;min-width:0;min-height:28px;padding:3px 4px;justify-content:center;font-size:12px;opacity:.75}
 #menu-panel #difficulty-row button[aria-pressed="true"]{opacity:1;border-color:var(--yellow);color:var(--yellow)}
-#game-hud{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:12px;padding:5px 12px;background:var(--background);color:var(--cream);border:3px solid var(--burgundy);box-shadow:0 0 0 3px var(--shadow);font:400 14px/1.2 'Pixelify Sans',monospace;white-space:nowrap}
+#game-hud{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;align-items:center;color:var(--cream);font:600 14px/1.2 'Pixelify Sans',monospace;white-space:nowrap}
 #game-hud[hidden]{display:none}
-#hud-status{display:inline-flex;align-items:center;gap:6px}
-.hud-dot{width:8px;height:8px;background:var(--sprite-green);border:1px solid var(--shadow)}
-#game-hud.thinking .hud-dot{background:var(--yellow);animation:hud-blink 700ms steps(2,end) infinite}
-@keyframes hud-blink{50%{opacity:.25}}
-#hud-material{color:var(--yellow);font-size:13px;letter-spacing:.02em}
-#hud-material[hidden]{display:none}
-#resign-button{padding:3px 8px;background:transparent;color:var(--cream);border:2px solid var(--burgundy);font:inherit;font-size:13px;cursor:pointer;opacity:.88}
-#resign-button:hover,#resign-button:focus-visible{opacity:1;border-color:var(--yellow);color:var(--yellow);outline:none}
-#resign-button.confirm{background:var(--sprite-red);color:var(--background);border-color:var(--cream);opacity:1}
+#resign-button{display:inline-flex;min-width:76px;min-height:44px;align-items:center;justify-content:center;gap:7px;padding:5px 9px;background:var(--burgundy);color:var(--cream);border:3px solid var(--shadow);box-shadow:0 0 0 2px var(--burgundy-dark);font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
+#resign-button:hover,#resign-button:focus-visible{border-color:var(--yellow);color:var(--yellow);outline:2px solid var(--cream);outline-offset:2px}
+#resign-button.confirm{background:var(--sprite-red);color:var(--background);border-color:var(--cream)}
+.resign-flag{position:relative;display:block;width:19px;height:25px;flex:none}
+.resign-flag::before{position:absolute;left:2px;top:0;width:3px;height:25px;background:var(--cream);box-shadow:2px 2px 0 var(--shadow);content:""}
+.resign-flag::after{position:absolute;left:5px;top:2px;width:14px;height:12px;background:var(--yellow);border:2px solid var(--shadow);box-sizing:border-box;clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%);content:""}
 .stats-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-around;gap:8px;padding:8px 10px;background:var(--shadow);border:2px solid var(--burgundy);font-size:14px}
 .stat-item{display:flex;align-items:baseline;gap:6px}
 .stat-label{color:var(--cream);opacity:.78;font-size:12px}
@@ -124,10 +121,33 @@ button:not(:disabled):hover,a[href]:hover,#globo:not(.bubble-pop):hover{animatio
 #book-message-dialog[hidden]{display:none}
 #book-message-text{position:relative;margin:0;padding:24px 22px;background:var(--cream);color:var(--text);border:3px solid var(--burgundy);box-shadow:3px 3px 0 var(--shadow);font-size:clamp(20px,4vw,30px);line-height:1.45;overflow-wrap:anywhere}
 #book-message-text::after{position:absolute;bottom:-14px;left:20px;width:22px;height:15px;content:"";background:var(--cream);clip-path:polygon(0 0,100% 0,100% 30%,65% 30%,65% 60%,35% 60%,35% 100%,15% 100%,15% 30%,0 30%)}
+@supports (height: 100dvh){
+  #message-history{height:min(58dvh,600px);max-height:calc(100dvh - 28px)}
+  #menu-detail{max-height:calc(100dvh - 28px)}
+  #menu-detail.book-open{height:min(82dvh,760px);max-height:calc(100dvh - 24px)}
+  #menu-detail.achievements-open{height:min(76dvh,620px);max-height:calc(100dvh - 24px)}
+  #menu-detail.projects-open{max-height:calc(100dvh - 24px)}
+  #game-summary{max-height:calc(100dvh - 24px)}
+  #book-message-dialog{max-height:calc(100dvh - 24px)}
+}
+@media(max-width:520px){
+  #menu-panel{max-height:calc(100vh - 76px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+  #menu-toggle{width:46px;height:44px}
+  #menu-panel #difficulty-row button{min-height:38px}
+  #game-hud{gap:7px;min-height:44px;box-sizing:border-box;padding:5px 8px}
+  #resign-button{min-height:36px}
+  #fin-partida{gap:7px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  #fin-partida button,#fin-partida a{min-height:42px;padding:7px 10px;font-size:14px}
+  #game-summary{padding:12px}
+  .summary-actions{gap:7px}
+  .summary-actions button,.summary-actions a{padding:9px 7px;font-size:14px}
+  #book-message-dialog{min-height:0;padding:10px;gap:12px}
+  #book-message-text{padding:18px 14px;font-size:clamp(18px,5vw,25px)}
+}
+@supports (height: 100dvh){@media(max-width:520px){#menu-panel{max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}#menu-detail.achievements-open{height:82dvh;max-height:calc(100dvh - 20px)}#menu-detail.book-open{height:84dvh;max-height:calc(100dvh - 20px)}}}
 @media(max-width:820px){#menu-detail-content.achievements-content{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.message-book-section{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:520px){#menu-detail.achievements-open{width:calc(100vw - 20px);height:82vh;max-height:82vh}#menu-detail-content.achievements-content,#menu-detail-content.projects-content{grid-template-columns:1fr}#game-hud{gap:8px;padding:4px 9px;font-size:12px;max-width:calc(100vw - 20px)}}
-@media (prefers-reduced-motion: reduce){#game-hud.thinking .hud-dot{animation:none}}
+@media(max-width:520px){#menu-detail.achievements-open{width:calc(100vw - 20px);height:82vh;max-height:82vh}#menu-detail-content.achievements-content,#menu-detail-content.projects-content{grid-template-columns:1fr}#resign-button{min-height:44px}}
 @media(max-width:480px){#menu-detail.book-open{width:calc(100vw - 20px);height:84vh;max-height:84vh}.message-book-section{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #achievement-toast{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:12;max-width:min(340px,calc(100vw - 28px));padding:10px 14px;background:var(--burgundy);color:var(--cream);border:3px solid var(--cream);box-shadow:0 0 0 3px var(--shadow);font:600 16px/1.3 'Pixelify Sans',monospace;animation:achievement-toast-in 160ms steps(3,end)}
 #achievement-toast[hidden]{display:none}
@@ -135,3 +155,4 @@ button:not(:disabled):hover,a[href]:hover,#globo:not(.bubble-pop):hover{animatio
 @media (prefers-reduced-motion: reduce){#globo.bubble-pop,#achievement-toast,button:not(:disabled):hover,a[href]:hover,#globo:hover{animation:none}}
 @media (prefers-reduced-motion: reduce){#globo.bubble-pop{animation:none}}
 button:focus-visible{outline:3px solid var(--cream)}
+@supports (height: 100dvh){@media(max-width:520px){#menu-panel{max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}#menu-detail.achievements-open{height:82dvh;max-height:calc(100dvh - 20px)}#menu-detail.book-open{height:84dvh;max-height:calc(100dvh - 20px)}}}
