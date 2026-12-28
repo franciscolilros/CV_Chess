@@ -1,5 +1,7 @@
 # Wanna play?
 
+**[▶ Play the game now](https://wanna-play.franciscolilros.workers.dev/)**
+
 An interactive chess portfolio in pixel art. It combines a playable game with a short introduction, project links, achievements, and a bilingual message book.
 
 ## Stack
