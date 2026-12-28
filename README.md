@@ -4,6 +4,8 @@
 
 An interactive chess portfolio in pixel art. It combines a playable game with a short introduction, project links, achievements, and a bilingual message book.
 
+Built with TypeScript and Vite, using `chess.js`, Stockfish in a Web Worker, Canvas, and the Web Audio API.
+
 ## Stack
 
 - Vite and TypeScript
