@@ -1,110 +1,128 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Wanna play?</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="description" content="Wanna play? — An interactive pixel art chess portfolio with Stockfish, floating pieces, achievements, and a soft CRT effect." />
-    <meta property="og:title" content="Wanna play?" />
-    <meta property="og:description" content="An interactive pixel art chess portfolio with Stockfish, achievements, and a soft CRT effect." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://wanna-play.franciscolilros.workers.dev/" />
-    <meta property="og:image" content="https://wanna-play.franciscolilros.workers.dev/og-image.png" />
-    <meta property="og:image:secure_url" content="https://wanna-play.franciscolilros.workers.dev/og-image.png" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Wanna play? Pixel art chess portfolio by Curro" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Wanna play?" />
-    <meta name="twitter:description" content="An interactive pixel art chess portfolio with Stockfish, achievements, and a soft CRT effect." />
-    <meta name="twitter:image" content="https://wanna-play.franciscolilros.workers.dev/og-image.png" />
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <canvas id="c" role="img" aria-label="A pixel art character floating in a void above a folded chessboard"></canvas>
-    <div id="crt"></div>
-    <div id="globo" role="button" tabindex="0" aria-controls="message-history" aria-expanded="false" aria-live="polite"></div>
-    <section id="message-history" role="dialog" aria-modal="false" aria-labelledby="history-title" hidden>
-      <header class="panel-heading">
-        <h2 id="history-title">Message history</h2>
-        <button id="history-close" type="button" aria-label="Close">×</button>
-      </header>
-      <div id="message-history-list" role="log" aria-live="off"></div>
-    </section>
-    <button id="caja" aria-label="Sit down and play"></button>
-    <div id="game-hud" hidden>
-      <button id="resign-button" type="button" aria-label="Resign">
-        <span class="resign-flag" aria-hidden="true"></span>
-        <span id="resign-button-label">Resign</span>
-      </button>
-    </div>
-    <nav id="fin-partida" aria-label="End of game options" hidden>
-      <button id="otra-partida">Another game</button>
-      <button id="ver-resumen" type="button">Summary</button>
-      <a id="escribeme">Contact me</a>
-    </nav>
-    <div id="site-menu">
-      <button id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu-panel">
-        <span></span><span></span><span></span>
-      </button>
-      <nav id="menu-panel" aria-label="Main menu" hidden>
-        <div id="audio-language-row">
-          <button id="audio-toggle" type="button" aria-label="Mute music and sounds" aria-pressed="false" title="Mute music and sounds">♪</button>
-          <button id="language-toggle" type="button" aria-label="Switch to Spanish" title="Switch to Spanish"><img id="language-icon" src="/flags/es.svg" alt="" aria-hidden="true" /></button>
-        </div>
-        <div id="difficulty-group">
-          <span id="difficulty-label">Bot level</span>
-          <div id="difficulty-row" role="group" aria-labelledby="difficulty-label">
-            <button type="button" data-difficulty="relax" aria-pressed="false">Relax</button>
-            <button type="button" data-difficulty="club" aria-pressed="true">Club</button>
-            <button type="button" data-difficulty="serious" aria-pressed="false">Serious</button>
-          </div>
-        </div>
-        <button id="projects-button" type="button">Projects</button>
-        <a id="contact-link">Contact me</a>
-        <a id="hire-link" target="_blank" rel="noopener noreferrer">Hire me</a>
-        <a id="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a id="cv-link" target="_blank" rel="noopener noreferrer">Not into chess?</a>
-        <div id="collection-menu-icons">
-          <button id="achievements-button" type="button" aria-label="Achievements" title="Achievements">
-            <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="var(--shadow)" d="M4 1h8v2h3v5h-2v2h-2v2H9v2h3v2H4v-2h3v-2H5V10H3V8H1V3h3zM3 5v2h2V5zm8 0v2h2V5z"/><path fill="var(--cream)" d="M5 2h6v6H5zm-2 2v3h2V4zm8 0v3h2V4zM7 9h2v3H7zm-2 5h6v1H5z"/><path fill="var(--burgundy)" d="M6 4h4v2H6z"/></svg>
-          </button>
-          <button id="message-book-button" type="button" aria-label="Message book" title="Message book">
-            <svg viewBox="0 0 20 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="var(--shadow)" d="M1 2h3V1h5l1 2 1-2h5v1h3v13h-3v1h-5l-1-2-1 2H4v-1H1z"/><path fill="var(--cream)" d="M3 3h5l2 2 2-2h5v10h-5l-2 2-2-2H3z"/><path fill="var(--burgundy)" d="M9 4h2v9H9zM4 5h3v1H4zm0 3h3v1H4zm9-3h3v1h-3zm0 3h3v1h-3z"/></svg>
-          </button>
-        </div>
-      </nav>
-    </div>
-    <section id="menu-detail" role="dialog" aria-modal="false" aria-labelledby="menu-detail-title" hidden>
-      <header class="panel-heading">
-        <h2 id="menu-detail-title"></h2>
-        <button id="menu-detail-close" type="button" aria-label="Close">×</button>
-      </header>
-      <div id="menu-detail-content"></div>
-    </section>
-    <button id="book-message-backdrop" type="button" aria-label="Close message" hidden></button>
-    <section id="book-message-dialog" role="dialog" aria-modal="true" aria-labelledby="book-message-title" hidden>
-      <header class="panel-heading">
-        <h2 id="book-message-title"></h2>
-        <button id="book-message-close" type="button" aria-label="Close">×</button>
-      </header>
-      <p id="book-message-text"></p>
-    </section>
-    <aside id="achievement-toast" role="status" aria-live="polite" hidden></aside>
-    <section id="game-summary" role="dialog" aria-modal="true" aria-labelledby="game-summary-title" hidden>
-      <header class="panel-heading">
-        <h2 id="game-summary-title">Game summary</h2>
-        <button id="game-summary-close" type="button" aria-label="Close">×</button>
-      </header>
-      <div id="game-summary-content"></div>
-      <div class="summary-actions">
-        <button id="summary-another-game" type="button">Another game</button>
-        <button id="summary-contact" type="button">Contact me</button>
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wanna play?</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="description"
+    content="Wanna play? — An interactive pixel art chess portfolio with Stockfish, floating pieces, achievements, and a soft CRT effect." />
+  <meta property="og:title" content="Wanna play?" />
+  <meta property="og:description"
+    content="Play a game of chess against me and discover my story: an interactive pixel art portfolio with Stockfish, achievements and a soft CRT effect." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wanna-play-ctb.pages.dev/" />
+  <meta property="og:image" content="https://wanna-play-ctb.pages.dev/og-image.png" />
+  <meta property="og:image:secure_url" content="https://wanna-play-ctb.pages.dev/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Wanna play? Pixel art chess portfolio by Curro" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Wanna play?" />
+  <meta name="twitter:description"
+    content="An interactive pixel art chess portfolio with Stockfish, achievements, and a soft CRT effect." />
+  <meta name="twitter:image" content="https://wanna-play-ctb.pages.dev/og-image.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+  <canvas id="c" role="img" aria-label="A pixel art character floating in a void above a folded chessboard"></canvas>
+  <div id="crt"></div>
+  <div id="globo" role="button" tabindex="0" aria-controls="message-history" aria-expanded="false" aria-live="polite">
+  </div>
+  <section id="message-history" role="dialog" aria-modal="false" aria-labelledby="history-title" hidden>
+    <header class="panel-heading">
+      <h2 id="history-title">Message history</h2>
+      <button id="history-close" type="button" aria-label="Close">×</button>
+    </header>
+    <div id="message-history-list" role="log" aria-live="off"></div>
+  </section>
+  <button id="caja" aria-label="Sit down and play"></button>
+  <div id="game-hud" hidden>
+    <button id="resign-button" type="button" aria-label="Resign">
+      <span class="resign-flag" aria-hidden="true"></span>
+      <span id="resign-button-label">Resign</span>
+    </button>
+  </div>
+  <nav id="fin-partida" aria-label="End of game options" hidden>
+    <button id="otra-partida">Another game</button>
+    <button id="ver-resumen" type="button">Summary</button>
+    <a id="escribeme">Contact me</a>
+  </nav>
+  <div id="site-menu">
+    <button id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu-panel">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="menu-panel" aria-label="Main menu" hidden>
+      <div id="audio-language-row">
+        <button id="audio-toggle" type="button" aria-label="Mute music and sounds" aria-pressed="false"
+          title="Mute music and sounds">♪</button>
+        <button id="language-toggle" type="button" aria-label="Switch to Spanish" title="Switch to Spanish"><img
+            id="language-icon" src="/flags/es.svg" alt="" aria-hidden="true" /></button>
       </div>
-    </section>
-    <div id="transition-cover" aria-hidden="true"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+      <div id="difficulty-group">
+        <span id="difficulty-label">Bot level</span>
+        <div id="difficulty-row" role="group" aria-labelledby="difficulty-label">
+          <button type="button" data-difficulty="relax" aria-pressed="false">Relax</button>
+          <button type="button" data-difficulty="club" aria-pressed="true">Club</button>
+          <button type="button" data-difficulty="serious" aria-pressed="false">Serious</button>
+        </div>
+      </div>
+      <button id="projects-button" type="button">Projects</button>
+      <a id="contact-link">Contact me</a>
+      <a id="hire-link" target="_blank" rel="noopener noreferrer">Hire me</a>
+      <a id="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a id="cv-link" target="_blank" rel="noopener noreferrer">Not into chess?</a>
+      <div id="collection-menu-icons">
+        <button id="achievements-button" type="button" aria-label="Achievements" title="Achievements">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="var(--shadow)"
+              d="M4 1h8v2h3v5h-2v2h-2v2H9v2h3v2H4v-2h3v-2H5V10H3V8H1V3h3zM3 5v2h2V5zm8 0v2h2V5z" />
+            <path fill="var(--cream)" d="M5 2h6v6H5zm-2 2v3h2V4zm8 0v3h2V4zM7 9h2v3H7zm-2 5h6v1H5z" />
+            <path fill="var(--burgundy)" d="M6 4h4v2H6z" />
+          </svg>
+        </button>
+        <button id="message-book-button" type="button" aria-label="Message book" title="Message book">
+          <svg viewBox="0 0 20 16" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="var(--shadow)" d="M1 2h3V1h5l1 2 1-2h5v1h3v13h-3v1h-5l-1-2-1 2H4v-1H1z" />
+            <path fill="var(--cream)" d="M3 3h5l2 2 2-2h5v10h-5l-2 2-2-2H3z" />
+            <path fill="var(--burgundy)" d="M9 4h2v9H9zM4 5h3v1H4zm0 3h3v1H4zm9-3h3v1h-3zm0 3h3v1h-3z" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </div>
+  <section id="menu-detail" role="dialog" aria-modal="false" aria-labelledby="menu-detail-title" hidden>
+    <header class="panel-heading">
+      <h2 id="menu-detail-title"></h2>
+      <button id="menu-detail-close" type="button" aria-label="Close">×</button>
+    </header>
+    <div id="menu-detail-content"></div>
+  </section>
+  <button id="book-message-backdrop" type="button" aria-label="Close message" hidden></button>
+  <section id="book-message-dialog" role="dialog" aria-modal="true" aria-labelledby="book-message-title" hidden>
+    <header class="panel-heading">
+      <h2 id="book-message-title"></h2>
+      <button id="book-message-close" type="button" aria-label="Close">×</button>
+    </header>
+    <p id="book-message-text"></p>
+  </section>
+  <aside id="achievement-toast" role="status" aria-live="polite" hidden></aside>
+  <section id="game-summary" role="dialog" aria-modal="true" aria-labelledby="game-summary-title" hidden>
+    <header class="panel-heading">
+      <h2 id="game-summary-title">Game summary</h2>
+      <button id="game-summary-close" type="button" aria-label="Close">×</button>
+    </header>
+    <div id="game-summary-content"></div>
+    <div class="summary-actions">
+      <button id="summary-another-game" type="button">Another game</button>
+      <button id="summary-contact" type="button">Contact me</button>
+    </div>
+  </section>
+  <div id="transition-cover" aria-hidden="true"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
 </html>

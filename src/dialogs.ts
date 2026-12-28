@@ -13,7 +13,7 @@ export const DIALOGUE_TIER_WEIGHTS:Record<DialogueTier,number>={
 };
 
 export const OPENING_DIALOGUES:OpeningDialogue[]=[
-  {id:'intro_degree',en:'Hello, I’m Curro. I study Mathematics and Computer Science as a double degree, and I’m passionate about algorithms.',es:'Buenas, soy Curro. Estudio matemáticas e informática, un doble grado, y soy un apasionado de la algoritmia.'},
+  {id:'intro_degree',en:'Hello, I’m Francisco. I study Mathematics and Computer Science as a double degree, and I’m passionate about algorithms.',es:'Buenas, soy Francisco. Estudio matemáticas e informática, un doble grado, y soy un apasionado de la algoritmia.'},
   {id:'intro_computers_debate',en:'I’ve devoted my life to computers, but that’s not all I do. I’m also a national debate champion and have competed in mathematics contests.',es:'He dedicado mi vida a los ordenadores, pero no es lo único que hago. También he sido campeón nacional de debate y he participado en concursos de matemáticas.'},
   {id:'intro_sport',en:'Sport is my passion too. I’ve run half-marathons and practised fencing all my life. I’ve even become a Spanish champion.',es:'Y el deporte también es mi pasión. He corrido medias maratones y he hecho esgrima toda mi vida. He llegado a ser campeón de España.'},
   {id:'intro_chess',en:'I’ve been passionate about chess all my life. I currently play at La Casa del Ajedrez club.',es:'Desde toda mi vida me ha apasionado el ajedrez. Ahora mismo estoy en el club La Casa del Ajedrez.'},
